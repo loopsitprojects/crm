@@ -46,6 +46,7 @@ class PettyCashVoucherMail extends Mailable
 
         $requesterName = $this->pettyCash->user->name ?? 'Staff member';
         $approverName = $this->actor->name ?? 'Loops Finance';
+        $hodName = $this->pettyCash->hod->name ?? 'HOD';
 
         // Determine recipient relationship safely
         $isAnonymousAdmin = $this->notifiable instanceof \Illuminate\Notifications\AnonymousNotifiable;
@@ -194,7 +195,7 @@ class PettyCashVoucherMail extends Mailable
                 ? "Your {$typeStr} {$ref} for {$amountStr} has been forwarded to Management for approval by Finance."
                 : "Finance Admin ({$approverName}) has submitted {$typeStr} {$ref} for {$amountStr} requested by {$requesterName} for Management approval." . ($this->note ? " Reason/Note: {$this->note}" : ""),
             'sent_to_hod' => $isRequester
-                ? "Your {$typeStr} {$ref} for {$amountStr} has been transferred by Finance to Head of Department ({$this->pettyCash->hod->name ?? 'HOD'}) for approval." . ($this->note ? " Note: {$this->note}" : "")
+                ? "Your {$typeStr} {$ref} for {$amountStr} has been transferred by Finance to Head of Department ({$hodName}) for approval." . ($this->note ? " Note: {$this->note}" : "")
                 : "Finance Admin ({$approverName}) has transferred {$typeStr} {$ref} for {$amountStr} requested by {$requesterName} to you for HOD approval." . ($this->note ? " Note: {$this->note}" : ""),
             'management_approved' => $isSuperAdmin
                 ? "Petty cash request {$ref} for {$amountStr} requested by {$requesterName} was APPROVED by Management ({$approverName}). Please proceed with final Finance approval and cash disbursement." . ($this->note ? " Management Note: {$this->note}" : "")

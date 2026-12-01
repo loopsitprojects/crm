@@ -10,24 +10,34 @@
     
     @php
         $isHalloween = \App\Models\Setting::isHalloweenTheme();
+        $isChristmas = \App\Models\Setting::isChristmasTheme();
         $isStaffUser = auth()->check() && in_array(auth()->user()->role, ['Staff', 'HR Admin']);
-        $desktopActiveLink = $isHalloween 
-            ? 'bg-gradient-to-r from-orange-500/25 to-orange-500/10 text-orange-400 font-bold border border-orange-500/50 shadow-[0_0_15px_rgba(255,120,0,0.25)]' 
-            : 'bg-gray-700 text-brand-pink';
-        $desktopInactiveLink = $isHalloween 
-            ? 'text-gray-300 hover:bg-[#201235] hover:text-orange-300' 
-            : 'text-gray-300 hover:bg-gray-700 hover:text-white';
-        $mobileActiveLink = $isHalloween 
-            ? 'bg-gradient-to-r from-orange-500/25 to-orange-500/10 text-orange-400 font-bold border border-orange-500/50 shadow-[0_0_15px_rgba(255,120,0,0.25)]' 
-            : 'bg-gray-700 text-brand-pink font-semibold';
-        $mobileInactiveLink = $isHalloween 
-            ? 'text-gray-300 hover:bg-[#201235] hover:text-orange-300' 
-            : 'text-gray-300 hover:bg-gray-700 hover:text-white';
+        $desktopActiveLink = $isHalloween
+            ? 'bg-gradient-to-r from-orange-500/25 to-orange-500/10 text-orange-400 font-bold border border-orange-500/50 shadow-[0_0_15px_rgba(255,120,0,0.25)]'
+            : ($isChristmas
+                ? 'bg-gradient-to-r from-emerald-500/25 to-emerald-500/10 text-emerald-300 font-bold border border-emerald-500/50 shadow-[0_0_15px_rgba(16,145,70,0.3)]'
+                : 'bg-gray-700 text-brand-pink');
+        $desktopInactiveLink = $isHalloween
+            ? 'text-gray-300 hover:bg-[#201235] hover:text-orange-300'
+            : ($isChristmas
+                ? 'text-gray-300 hover:bg-emerald-900/40 hover:text-emerald-300'
+                : 'text-gray-300 hover:bg-gray-700 hover:text-white');
+        $mobileActiveLink = $isHalloween
+            ? 'bg-gradient-to-r from-orange-500/25 to-orange-500/10 text-orange-400 font-bold border border-orange-500/50 shadow-[0_0_15px_rgba(255,120,0,0.25)]'
+            : ($isChristmas
+                ? 'bg-gradient-to-r from-emerald-500/25 to-emerald-500/10 text-emerald-300 font-bold border border-emerald-500/50 shadow-[0_0_15px_rgba(16,145,70,0.3)]'
+                : 'bg-gray-700 text-brand-pink font-semibold');
+        $mobileInactiveLink = $isHalloween
+            ? 'text-gray-300 hover:bg-[#201235] hover:text-orange-300'
+            : ($isChristmas
+                ? 'text-gray-300 hover:bg-emerald-900/40 hover:text-emerald-300'
+                : 'text-gray-300 hover:bg-gray-700 hover:text-white');
     @endphp
 
     <!-- PWA Web App Meta Tags -->
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <meta name="theme-color" content="{{ $isHalloween ? '#1a0b2e' : '#8035ca' }}">
+    @include('partials.pwa-standalone-head')
+    <meta name="theme-color" content="{{ $isHalloween ? '#1a0b2e' : ($isChristmas ? '#0b2e1f' : '#8035ca') }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -71,7 +81,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Mountains+of+Christmas:wght@400;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -160,6 +170,32 @@
         }
         @endif
 
+        @if($isChristmas)
+        .font-festive { font-family: 'Mountains of Christmas', cursive; }
+
+        @keyframes christmasSnowFall {
+            0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+            10% { opacity: 0.9; }
+            90% { opacity: 0.9; }
+            100% { transform: translateY(100vh) translateX(20px); opacity: 0; }
+        }
+        .animate-snow-fall {
+            position: fixed;
+            top: -10px;
+            animation-name: christmasSnowFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            pointer-events: none;
+            z-index: 30;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .animate-snow-fall {
+                animation: none !important;
+                opacity: 0 !important;
+            }
+        }
+        @endif
+
         /* Quill Snow compact toolbar for table rows */
         .ql-toolbar.ql-snow {
             border: none;
@@ -238,7 +274,7 @@
     @stack('styles')
 </head>
 
-<body class="{{ ($isHalloween && $isStaffUser) ? 'bg-[#f4effa]' : 'bg-gray-100' }} text-gray-800" x-data="{ mobileSidebarOpen: false }">
+<body class="{{ ($isHalloween && $isStaffUser) ? 'bg-[#f4effa]' : (($isChristmas && $isStaffUser) ? 'bg-[#f0f9f4]' : 'bg-gray-100') }} text-gray-800" x-data="{ mobileSidebarOpen: false }">
 
     <div class="flex h-screen overflow-hidden">
         <!-- Desktop Sidebar -->
@@ -248,6 +284,11 @@
                 <!-- Bottom Haunted House & Pumpkins illustration pinned at bottom -->
                 <div class="absolute bottom-0 left-0 right-0 h-[460px] pointer-events-none opacity-80 select-none z-0"
                      style="background: url('{{ asset('images/halloween/sidebar-bottom.png') }}') bottom center / cover no-repeat;">
+                </div>
+            @elseif($isChristmas)
+                <!-- Cozy Christmas sidebar background -->
+                <div class="absolute inset-0 pointer-events-none opacity-85 select-none z-0"
+                     style="background: url('{{ asset('images/christmas/sidebar-bottom.png') }}') bottom center / cover no-repeat;">
                 </div>
             @endif
 
@@ -261,7 +302,15 @@
                         <img src="{{ asset('images/halloween/hanging-spider.svg') }}" class="w-6 h-9 opacity-90" alt="spider">
                     </div>
                 @endif
-                <img src="{{ asset('images/logo_loops_light.png') }}" alt="Loops Integrated" class="h-12 w-auto relative z-10">
+                <div class="relative inline-flex items-center justify-center">
+                    @if($isChristmas)
+                        <!-- Santa hat tilted on top right corner of logo -->
+                        <img src="{{ asset('images/christmas/santa-hat.svg') }}"
+                             class="absolute -top-3.5 -right-2.5 w-8 h-auto pointer-events-none transform rotate-[8deg] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)] z-20"
+                             alt="santa hat">
+                    @endif
+                    <img src="{{ asset('images/logo_loops_light.png') }}" alt="Loops Integrated" class="h-12 w-auto relative z-10">
+                </div>
             </div>
 
             <nav class="flex-1 px-2 py-4 space-y-2 overflow-y-auto relative z-10">
@@ -343,6 +392,14 @@
                         </div>
                         <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="h-5 w-auto" alt="pumpkin">
                     </button>
+                @elseif($isChristmas)
+                    <button type="button" class="pwa-install-btn flex w-full items-center justify-between px-3 py-2.5 bg-gradient-to-r from-emerald-700 via-emerald-600 to-red-600 hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-md border border-emerald-400/30 transition-all active:scale-95" title="Install App">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-download text-xs text-emerald-200"></i>
+                            <span>Install App</span>
+                        </div>
+                        <i class="fas fa-gift text-lg"></i>
+                    </button>
                 @else
                     <button type="button" class="pwa-install-btn flex w-full items-center justify-center gap-2 px-3 py-2 bg-gradient-to-r from-brand-purple to-brand-pink hover:opacity-90 text-white text-xs font-bold rounded-lg shadow-sm transition-all" title="Install App">
                         <i class="fas fa-download"></i>
@@ -351,21 +408,21 @@
                 @endif
             </div>
 
-            <div class="p-4 border-t {{ $isHalloween ? 'border-orange-500/20 bg-[#0d0515]/70' : 'border-gray-700' }} relative z-10">
+            <div class="p-4 border-t {{ $isHalloween ? 'border-orange-500/20 bg-[#0d0515]/70' : ($isChristmas ? 'border-gray-700 bg-gray-900/70 backdrop-blur-sm' : 'border-gray-700') }} relative z-10">
                 <div class="flex items-center space-x-2">
                     <img src="https://ui-avatars.com/api/?name={{ Auth::user()->name ?? 'Admin' }}&background=random"
-                        alt="User" class="w-8 h-8 rounded-full {{ $isHalloween ? 'border border-orange-400' : '' }}">
+                        alt="User" class="w-8 h-8 rounded-full {{ $isHalloween ? 'border border-orange-400' : ($isChristmas ? 'border border-emerald-400' : '') }}">
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm font-medium truncate {{ $isHalloween ? 'text-orange-100' : 'text-white' }}">{{ Auth::user()->name ?? 'Admin User' }}</p>
-                        <p class="text-xs truncate {{ $isHalloween ? 'text-orange-200/50' : 'text-gray-400' }}">{{ Auth::user()->email ?? 'admin@example.com' }}</p>
+                        <p class="text-sm font-medium truncate {{ $isHalloween ? 'text-orange-100' : ($isChristmas ? 'text-emerald-100' : 'text-white') }}">{{ Auth::user()->name ?? 'Admin User' }}</p>
+                        <p class="text-xs truncate {{ $isHalloween ? 'text-orange-200/50' : ($isChristmas ? 'text-emerald-200/50' : 'text-gray-400') }}">{{ Auth::user()->email ?? 'admin@example.com' }}</p>
                     </div>
                     <div class="flex items-center space-x-1">
-                        <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('hidden')" class="{{ $isHalloween ? 'text-orange-300 hover:text-white' : 'text-gray-400 hover:text-white' }} p-1" title="Change Password">
+                        <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('hidden')" class="{{ $isHalloween ? 'text-orange-300 hover:text-white' : ($isChristmas ? 'text-emerald-300 hover:text-white' : 'text-gray-400 hover:text-white') }} p-1" title="Change Password">
                             <i class="fas fa-key"></i>
                         </button>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="{{ $isHalloween ? 'text-orange-300 hover:text-white' : 'text-gray-400 hover:text-white' }} p-1" title="Logout">
+                            <button type="submit" class="{{ $isHalloween ? 'text-orange-300 hover:text-white' : ($isChristmas ? 'text-emerald-300 hover:text-white' : 'text-gray-400 hover:text-white') }} p-1" title="Logout">
                                 <i class="fas fa-sign-out-alt"></i>
                             </button>
                         </form>
@@ -400,6 +457,10 @@
                 <div class="absolute bottom-0 left-0 right-0 h-[400px] pointer-events-none opacity-80 select-none z-0"
                      style="background: url('{{ asset('images/halloween/sidebar-bottom.png') }}') bottom center / cover no-repeat;">
                 </div>
+            @elseif($isChristmas)
+                <div class="absolute inset-0 pointer-events-none opacity-85 select-none z-0"
+                     style="background: url('{{ asset('images/christmas/sidebar-bottom.png') }}') bottom center / cover no-repeat;">
+                </div>
             @endif
 
             <div class="p-4 flex items-center justify-between h-20 border-b {{ $isHalloween ? 'border-orange-500/20' : 'border-gray-700' }} relative z-10 overflow-hidden">
@@ -413,11 +474,19 @@
                         </div>
                     @endif
                 @endif
-                <div class="flex items-center gap-2">
+                <div class="relative flex items-center gap-2">
                     @if($isHalloween)
                         <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="w-6 h-auto" alt="pumpkin">
                     @endif
-                    <img src="{{ asset('images/logo_loops_light.png') }}" alt="Loops Integrated" class="h-10 w-auto">
+                    <div class="relative inline-flex items-center justify-center">
+                        @if($isChristmas)
+                            <!-- Santa hat on mobile logo -->
+                            <img src="{{ asset('images/christmas/santa-hat.svg') }}"
+                                 class="absolute -top-3 -right-2 w-7 h-auto pointer-events-none transform rotate-[8deg] drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] z-20"
+                                 alt="santa hat">
+                        @endif
+                        <img src="{{ asset('images/logo_loops_light.png') }}" alt="Loops Integrated" class="h-10 w-auto">
+                    </div>
                 </div>
                 <button @click="mobileSidebarOpen = false" class="text-gray-400 hover:text-white p-2 rounded-lg focus:outline-none">
                     <i class="fas fa-times text-xl"></i>
@@ -503,6 +572,14 @@
                         </div>
                         <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="h-6 w-auto" alt="pumpkin">
                     </button>
+                @elseif($isChristmas)
+                    <button type="button" class="pwa-install-btn flex w-full items-center justify-between px-4 py-3 bg-gradient-to-r from-emerald-700 via-emerald-600 to-red-600 text-white text-sm font-bold rounded-xl shadow-md active:scale-95 transition-all" title="Install App">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-download text-base"></i>
+                            <span>Install Loops App</span>
+                        </div>
+                        <i class="fas fa-gift text-xl"></i>
+                    </button>
                 @else
                     <button type="button" class="pwa-install-btn flex w-full items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-brand-purple to-brand-pink text-white text-sm font-bold rounded-xl shadow-md active:scale-95 transition-all" title="Install App">
                         <i class="fas fa-download text-base"></i>
@@ -511,20 +588,20 @@
                 @endif
             </div>
 
-            <div class="p-4 border-t {{ $isHalloween ? 'border-orange-500/20 bg-[#0d0515]/70' : 'border-gray-700 bg-gray-900/50' }} relative z-10">
+            <div class="p-4 border-t {{ $isHalloween ? 'border-orange-500/20 bg-[#0d0515]/70' : ($isChristmas ? 'border-gray-700 bg-gray-900/70 backdrop-blur-sm' : 'border-gray-700 bg-gray-900/50') }} relative z-10">
                 <div class="flex items-center space-x-3">
                     <img src="https://ui-avatars.com/api/?name={{ Auth::user()->name ?? 'Admin' }}&background=random"
-                        alt="User" class="w-10 h-10 rounded-full {{ $isHalloween ? 'border-2 border-orange-400' : 'border-2 border-brand-pink/50' }}">
+                        alt="User" class="w-10 h-10 rounded-full {{ $isHalloween ? 'border-2 border-orange-400' : ($isChristmas ? 'border-2 border-emerald-400' : 'border-2 border-brand-pink/50') }}">
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm font-semibold {{ $isHalloween ? 'text-orange-100' : 'text-white' }} truncate">{{ Auth::user()->name ?? 'Admin User' }}</p>
-                        <p class="text-xs {{ $isHalloween ? 'text-orange-200/50' : 'text-gray-400' }} truncate">{{ Auth::user()->email ?? 'admin@example.com' }}</p>
+                        <p class="text-sm font-semibold {{ $isHalloween ? 'text-orange-100' : ($isChristmas ? 'text-emerald-100' : 'text-white') }} truncate">{{ Auth::user()->name ?? 'Admin User' }}</p>
+                        <p class="text-xs {{ $isHalloween ? 'text-orange-200/50' : ($isChristmas ? 'text-emerald-200/50' : 'text-gray-400') }} truncate">{{ Auth::user()->email ?? 'admin@example.com' }}</p>
                     </div>
-                    <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('hidden')" class="p-2 {{ $isHalloween ? 'text-orange-300 hover:text-white' : 'text-gray-400 hover:text-white' }} rounded-lg transition-colors" title="Change Password">
+                    <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('hidden')" class="p-2 {{ $isHalloween ? 'text-orange-300 hover:text-white' : ($isChristmas ? 'text-emerald-300 hover:text-white' : 'text-gray-400 hover:text-white') }} rounded-lg transition-colors" title="Change Password">
                         <i class="fas fa-key text-base"></i>
                     </button>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button type="submit" class="p-2 {{ $isHalloween ? 'text-orange-300 hover:text-white' : 'text-gray-400 hover:text-white' }} rounded-lg" title="Logout">
+                        <button type="submit" class="p-2 {{ $isHalloween ? 'text-orange-300 hover:text-white' : ($isChristmas ? 'text-emerald-300 hover:text-white' : 'text-gray-400 hover:text-white') }} rounded-lg" title="Logout">
                             <i class="fas fa-sign-out-alt text-lg"></i>
                         </button>
                     </form>
@@ -536,14 +613,18 @@
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-hidden">
             <!-- Header -->
-            <header class="{{ $isHalloween ? 'bg-[#150727] border-b border-orange-500/30' : 'bg-white border-b border-gray-200' }} shadow-sm relative z-40 h-16 sm:h-20 flex-shrink-0 flex items-center"
+            <header class="{{ $isHalloween ? 'bg-[#150727] border-b border-orange-500/30' : 'bg-white border-b border-gray-200' }} shadow-sm relative z-40 h-16 sm:h-20 flex-shrink-0 flex items-center overflow-hidden"
                 @if($isHalloween)
                     style="background: linear-gradient(90deg, rgba(21, 7, 39, 0.94) 0%, rgba(38, 11, 62, 0.88) 50%, rgba(21, 7, 39, 0.94) 100%), url('{{ asset('images/halloween/header-banner.jpg') }}') left center / cover no-repeat;"
                 @endif>
-                <div class="flex items-center justify-between px-3 sm:px-6 w-full">
+                @if($isChristmas)
+                    <!-- Slender pine garland trim along the top rim of the header -->
+                    <div class="absolute top-0 left-0 right-0 h-6 pointer-events-none z-10" style="background-image: url('{{ asset('images/christmas/header-garland.png') }}'); background-repeat: repeat-x; background-position: top center; background-size: auto 100%;"></div>
+                @endif
+                <div class="relative flex items-center justify-between px-3 sm:px-6 w-full pt-2 sm:pt-2.5">
                     <div class="flex items-center flex-1 mr-2 sm:mr-4 min-w-0">
                         @unless(View::hasSection('no_sidebar'))
-                        <button @click="mobileSidebarOpen = !mobileSidebarOpen" 
+                        <button @click="mobileSidebarOpen = !mobileSidebarOpen"
                                 class="md:hidden {{ $isHalloween ? 'text-amber-300 hover:text-white hover:bg-white/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' }} p-2 rounded-lg focus:outline-none transition-colors mr-1 sm:mr-2 flex-shrink-0"
                                 aria-label="Toggle navigation">
                             <i class="fas fa-bars text-lg sm:text-xl"></i>
@@ -555,11 +636,11 @@
                     </div>
                     @auth
                     <div class="flex items-center space-x-1.5 sm:space-x-3 flex-shrink-0">
-                        <button type="button" 
-                                onclick="refreshPwaApp(this)" 
-                                class="pwa-refresh-btn px-2.5 py-1.5 sm:px-3 sm:py-1.5 {{ $isHalloween ? 'bg-[#220b38]/90 hover:bg-[#2d0e4a] text-orange-200 border border-orange-500/40 shadow-sm' : 'bg-gray-100/90 hover:bg-gray-200 text-gray-700' }} text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer" 
+                        <button type="button"
+                                onclick="refreshPwaApp(this)"
+                                class="pwa-refresh-btn px-2.5 py-1.5 sm:px-3 sm:py-1.5 {{ $isHalloween ? 'bg-[#220b38]/90 hover:bg-[#2d0e4a] text-orange-200 border border-orange-500/40 shadow-sm' : 'bg-gray-100/90 hover:bg-gray-200 text-gray-700' }} text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                                 title="Refresh Page">
-                            <i class="fas fa-arrows-rotate text-xs sm:text-sm {{ $isHalloween ? 'text-amber-300' : 'text-[#8035ca]' }}"></i>
+                            <i class="fas fa-arrows-rotate text-xs sm:text-sm {{ $isHalloween ? 'text-amber-300' : ($isChristmas ? 'text-emerald-600' : 'text-[#8035ca]') }}"></i>
                             <span class="hidden sm:inline">Refresh</span>
                         </button>
 
@@ -569,6 +650,12 @@
                                 <span class="hidden sm:inline">Install</span>
                                 <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="w-3.5 h-3.5 inline-block" alt="pumpkin">
                             </button>
+                        @elseif($isChristmas)
+                            <button type="button" class="pwa-install-btn inline-flex px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-gradient-to-r from-emerald-600 to-red-600 hover:opacity-95 text-white text-xs font-bold rounded-lg shadow-sm active:scale-95 transition-all items-center gap-1.5 border border-emerald-400/40" title="Install Loops CRM">
+                                <i class="fas fa-download text-xs text-emerald-200"></i>
+                                <span class="hidden sm:inline">Install</span>
+                                <i class="fas fa-gift text-xs"></i>
+                            </button>
                         @else
                             <button type="button" class="pwa-install-btn inline-flex px-2.5 py-1.5 sm:px-3 sm:py-1.5 bg-gradient-to-r from-brand-purple to-brand-pink text-white text-xs font-bold rounded-lg shadow-sm hover:opacity-90 active:scale-95 transition-all items-center gap-1.5" title="Install Loops CRM">
                                 <i class="fas fa-download text-xs"></i>
@@ -577,12 +664,12 @@
                         @endif
 
                         <button type="button" onclick="document.getElementById('changePasswordModal').classList.remove('hidden')" class="hidden sm:inline-flex px-3 py-1.5 {{ $isHalloween ? 'bg-[#220b38]/90 hover:bg-[#2d0e4a] text-orange-200 border border-orange-500/40 shadow-sm' : 'bg-gray-100/90 hover:bg-gray-200 text-gray-700' }} text-xs font-bold rounded-lg transition-colors items-center gap-1.5 shadow-sm" title="Change Password">
-                            <i class="fas fa-key {{ $isHalloween ? 'text-amber-300' : 'text-[#8035ca]' }}"></i>
+                            <i class="fas fa-key {{ $isHalloween ? 'text-amber-300' : ($isChristmas ? 'text-emerald-600' : 'text-[#8035ca]') }}"></i>
                             <span>Change Password</span>
                         </button>
 
-                        <div x-data="{ 
-                            open: false, 
+                        <div x-data="{
+                            open: false,
                             unreadCount: {{ auth()->check() ? auth()->user()->unreadNotifications->count() : 0 }},
                             markRead() {
                                 this.open = !this.open;
@@ -655,7 +742,7 @@
             </header>
 
             <!-- Page Content -->
-            <main class="flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#0c0316] text-gray-100' : 'bg-gray-100 text-gray-800' }} p-4 sm:p-6">
+            <main class="flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#0c0316] text-gray-100' : (($isChristmas && $isStaffUser) ? 'bg-[#0a1f14] text-gray-100' : 'bg-gray-100 text-gray-800') }} p-4 sm:p-6">
                 @if(session('success'))
                     <div class="mb-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-r-xl shadow-xs flex items-center justify-between" role="alert">
                         <div class="flex items-center space-x-3">
@@ -982,6 +1069,12 @@
 
     <!-- Halloween 4-Corner Peeking Ghost Effect -->
     @include('partials.halloween-ghost-corners')
+
+    <!-- Christmas Celebration Effects (Gift, Falling Snow & Merry Christmas banner) -->
+    @include('partials.christmas-celebration')
+
+    <!-- Christmas Ambient Falling Snow Effect -->
+    @include('partials.christmas-snow')
 
     <!-- PWA Install Prompts & Controller -->
     @include('partials.pwa-install')

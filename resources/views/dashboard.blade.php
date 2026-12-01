@@ -23,6 +23,7 @@
 
     @php
         $isHalloween = \App\Models\Setting::isHalloweenTheme();
+        $isChristmas = \App\Models\Setting::isChristmasTheme();
     @endphp
 
     @if($isHalloween)
@@ -39,6 +40,54 @@
         background-color: #f5f3ff !important;
         color: #7b2cbf !important;
         border-bottom: 2px solid #ddd6fe !important;
+    }
+    @endif
+
+    @if($isChristmas)
+    .tab-btn.active {
+        color: #c0392b !important;
+        border-bottom-color: #c0392b !important;
+        background: #f0fdf4 !important;
+    }
+    .tab-btn:hover {
+        background: #f0fdf4 !important;
+        color: #c0392b !important;
+    }
+    .christmas-table th {
+        background-color: #ecfdf5 !important;
+        color: #15502f !important;
+        border-bottom: 2px solid #a7f3d0 !important;
+    }
+    @keyframes santaSleighFly {
+        0%, 100% {
+            transform: translate3d(0, 0, 0) rotate(0deg);
+            filter: drop-shadow(0 2px 4px rgba(254, 240, 138, 0.25));
+        }
+        20% {
+            transform: translate3d(7px, -4px, 0) rotate(2deg);
+            filter: drop-shadow(0 3px 7px rgba(254, 240, 138, 0.45));
+        }
+        40% {
+            transform: translate3d(14px, -1px, 0) rotate(-0.5deg);
+            filter: drop-shadow(0 2px 5px rgba(254, 240, 138, 0.3));
+        }
+        60% {
+            transform: translate3d(7px, -5px, 0) rotate(2.5deg);
+            filter: drop-shadow(0 3px 8px rgba(254, 240, 138, 0.5));
+        }
+        80% {
+            transform: translate3d(-5px, -2px, 0) rotate(-1deg);
+            filter: drop-shadow(0 2px 5px rgba(254, 240, 138, 0.3));
+        }
+    }
+    .animate-santa-sleigh {
+        animation: santaSleighFly 4.5s ease-in-out infinite;
+        will-change: transform, filter;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .animate-santa-sleigh {
+            animation: none !important;
+        }
     }
     @endif
 
@@ -250,6 +299,7 @@
 @section('content')
 @php
     $isHalloween = \App\Models\Setting::isHalloweenTheme();
+    $isChristmas = \App\Models\Setting::isChristmasTheme();
 @endphp
 
 <div class="dashboard-container relative">
@@ -257,6 +307,8 @@
         <button class="tab-btn active" onclick="switchTab('overview')">
             @if($isHalloween)
                 <span class="mr-1">🎃</span>
+            @elseif($isChristmas)
+                <span class="mr-1">🎄</span>
             @endif
             Overview
         </button>
@@ -269,12 +321,17 @@
     <div id="overview-tab" class="tab-content transition-all duration-300">
         <!-- Filters & KPI Header -->
         <div class="flex flex-col xl:flex-row gap-6 mb-6 items-stretch">
-            <div class="flex-1 relative overflow-hidden flex flex-col md:flex-row gap-4 items-center bg-white py-4 px-6 rounded-xl border {{ $isHalloween ? 'border-orange-200/80 shadow-[0_4px_20px_rgba(255,107,0,0.06)]' : 'border-slate-100 shadow-sm' }}">
+            <div class="flex-1 relative overflow-hidden flex flex-col md:flex-row gap-4 items-center bg-white py-4 px-6 rounded-xl border {{ $isHalloween ? 'border-orange-200/80 shadow-[0_4px_20px_rgba(255,107,0,0.06)]' : ($isChristmas ? 'border-emerald-200/80 shadow-[0_4px_20px_rgba(16,145,70,0.06)]' : 'border-slate-100 shadow-sm') }}">
                 @if($isHalloween)
                 <!-- Corner Spiderweb from reference image 2 -->
                 <img src="{{ asset('images/halloween/spiderweb.svg') }}" class="absolute top-0 right-0 w-24 h-24 opacity-35 pointer-events-none" alt="">
                 <!-- Bats in bottom right corner -->
                 <img src="{{ asset('images/halloween/bats.svg') }}" class="absolute bottom-3 right-6 w-14 h-7 opacity-35 pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <!-- Corner Snowflake -->
+                <i class="fas fa-snowflake absolute top-2 right-2 text-5xl text-sky-200 opacity-50 pointer-events-none"></i>
+                <!-- Holly in bottom right corner -->
+                <i class="fas fa-holly-berry absolute bottom-3 right-6 text-2xl text-emerald-400 opacity-50 pointer-events-none"></i>
                 @endif
                 <form id="filterForm" action="{{ route('dashboard') }}" method="GET" class="filters-bar flex-1 mb-0 p-0 shadow-none border-none self-center h-full relative z-10">
                 <div class="filter-group">
@@ -354,9 +411,9 @@
                 @endif
             </form>
 
-            <a href="{{ route('dashboard.export', request()->all()) }}" 
-               class="btn {{ $isHalloween ? 'bg-[#12081d] hover:bg-[#1f0d33] text-orange-100 border border-orange-500/20' : 'bg-slate-900 hover:bg-black text-white' }} px-5 py-2.5 rounded-lg font-bold text-xs flex items-center gap-2 transition-all shadow-sm shrink-0 relative z-10">
-                <i class="fas fa-file-csv {{ $isHalloween ? 'text-orange-400' : 'text-slate-400' }}"></i>
+            <a href="{{ route('dashboard.export', request()->all()) }}"
+               class="btn {{ $isHalloween ? 'bg-[#12081d] hover:bg-[#1f0d33] text-orange-100 border border-orange-500/20' : ($isChristmas ? 'bg-[#0b2e1f] hover:bg-[#123524] text-emerald-100 border border-emerald-500/20' : 'bg-slate-900 hover:bg-black text-white') }} px-5 py-2.5 rounded-lg font-bold text-xs flex items-center gap-2 transition-all shadow-sm shrink-0 relative z-10">
+                <i class="fas fa-file-csv {{ $isHalloween ? 'text-orange-400' : ($isChristmas ? 'text-emerald-400' : 'text-slate-400') }}"></i>
                 Export CSV
             </a>
         </div>
@@ -473,6 +530,32 @@
                     </div>
                 </div>
             </div>
+            @elseif($isChristmas)
+            <div class="flex flex-row gap-6 w-full xl:w-auto shrink-0 self-stretch">
+                <div class="relative overflow-hidden flex flex-col justify-center items-center px-8 pt-7 pb-4 rounded-[16px] shadow-[0_10px_30px_rgba(15,23,42,0.35)] min-w-[280px] min-h-[155px] h-full"
+                     style="background-color: #1e293b;">
+
+                    <!-- Snow cap draped over the top edge -->
+                    <div class="absolute top-0 left-0 right-0 h-4 pointer-events-none"
+                         style="background: radial-gradient(circle at 11px 0, #ffffff 11px, transparent 12px) repeat-x; background-size: 22px 16px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25));"></div>
+                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-white pointer-events-none"></div>
+
+                    <!-- Title -->
+                    <div class="relative z-10 text-[11px] font-extrabold text-white/90 mb-1.5 uppercase tracking-[0.16em] flex items-center gap-1.5">
+                        <span>TOTAL CONTRIBUTION</span>
+                    </div>
+
+                    <!-- Actual dynamic value -->
+                    <div class="relative z-10 text-[32px] font-black text-white flex items-baseline gap-1.5 leading-none my-1"
+                         title="{{ count($deals->pluck('currency')->unique()) === 1 ? $deals->first()->currency : 'LKR' }} {{ number_format($totalContribution, 2) }}">
+                        <span class="text-white/80 text-[15px] font-bold">{{ count($deals->pluck('currency')->unique()) === 1 ? $deals->first()->currency : 'LKR' }}</span>
+                        {{ number_format($totalContribution / 1000000, 2) }}M
+                    </div>
+
+                    <!-- Santa's sleigh & reindeer -->
+                    <img src="{{ asset('images/christmas/sleigh.png') }}" alt="" class="relative z-10 h-7 w-auto mt-2 pointer-events-none select-none animate-santa-sleigh">
+                </div>
+            </div>
             @else
             <div class="flex flex-row gap-6 w-full xl:w-auto shrink-0 self-stretch">
                 <div class="flex flex-col justify-center items-center px-10 rounded-[12px] shadow-[0_4px_12px_rgba(0,0,0,0.1)] min-w-[250px] h-full" style="background-color: #2b3547;">
@@ -563,10 +646,12 @@
             <div class="glass-card relative overflow-hidden">
                 @if($isHalloween)
                 <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="absolute -bottom-3 -right-3 w-20 h-20 opacity-[0.06] pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <i class="fas fa-tree absolute bottom-2 right-3 text-5xl text-emerald-700 opacity-[0.05] pointer-events-none"></i>
                 @endif
                 <div class="flex items-center justify-between mb-4 relative z-10">
                     <h3 class="chart-title mb-0">
-                        <i class="fas fa-users {{ $isHalloween ? '!text-[#ff6f00]' : '' }}"></i> Account Manager Contribution
+                        <i class="fas fa-users {{ $isHalloween ? '!text-[#ff6f00]' : ($isChristmas ? '!text-[#1b5e3f]' : '') }}"></i> Account Manager Contribution
                     </h3>
                     <button onclick="downloadChart('managerChart', 'Manager_Contribution')" class="text-slate-400 hover:text-primary transition-colors text-xs flex items-center gap-2">
                         <i class="fas fa-download"></i> Download
@@ -580,10 +665,12 @@
             <div class="glass-card relative overflow-hidden">
                 @if($isHalloween)
                 <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="absolute -bottom-3 -left-3 w-20 h-20 opacity-[0.06] pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <i class="fas fa-tree absolute bottom-2 left-3 text-5xl text-emerald-700 opacity-[0.05] pointer-events-none"></i>
                 @endif
                 <div class="flex items-center justify-between mb-4 relative z-10">
                     <h3 class="chart-title mb-0">
-                        <i class="fas fa-tag {{ $isHalloween ? '!text-[#ff6f00]' : '' }}"></i> Top Brands Contribution
+                        <i class="fas fa-tag {{ $isHalloween ? '!text-[#ff6f00]' : ($isChristmas ? '!text-[#1b5e3f]' : '') }}"></i> Top Brands Contribution
                     </h3>
                     <button onclick="downloadChart('brandChart', 'Brand_Contribution')" class="text-slate-400 hover:text-primary transition-colors text-xs flex items-center gap-2">
                         <i class="fas fa-download"></i> Download
@@ -600,10 +687,12 @@
             <div class="glass-card relative overflow-hidden">
                 @if($isHalloween)
                 <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="absolute -bottom-3 -right-3 w-20 h-20 opacity-[0.06] pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <i class="fas fa-tree absolute bottom-2 right-3 text-5xl text-emerald-700 opacity-[0.05] pointer-events-none"></i>
                 @endif
                 <div class="flex items-center justify-between mb-4 relative z-10">
                     <h3 class="chart-title mb-0">
-                        <i class="fas fa-building {{ $isHalloween ? '!text-[#ff6f00]' : '' }}"></i> Department Split
+                        <i class="fas fa-building {{ $isHalloween ? '!text-[#ff6f00]' : ($isChristmas ? '!text-[#1b5e3f]' : '') }}"></i> Department Split
                     </h3>
                     <button onclick="downloadChart('deptChart', 'Department_Split')" class="text-slate-400 hover:text-primary transition-colors text-xs flex items-center gap-2">
                         <i class="fas fa-download"></i> Download
@@ -617,10 +706,12 @@
             <div class="glass-card relative overflow-hidden">
                 @if($isHalloween)
                 <img src="{{ asset('images/halloween/spiderweb.svg') }}" class="absolute -top-3 -right-3 w-16 h-16 opacity-[0.08] pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <i class="fas fa-snowflake absolute -top-3 -right-3 text-6xl text-sky-300 opacity-[0.12] pointer-events-none"></i>
                 @endif
                 <div class="flex items-center justify-between mb-4 relative z-10">
                     <h3 class="chart-title mb-0">
-                        <i class="fas fa-chart-pie {{ $isHalloween ? '!text-[#ff6f00]' : '' }}"></i> Revenue Categories
+                        <i class="fas fa-chart-pie {{ $isHalloween ? '!text-[#ff6f00]' : ($isChristmas ? '!text-[#1b5e3f]' : '') }}"></i> Revenue Categories
                     </h3>
                     <button onclick="downloadChart('revenueChart', 'Revenue_Categories')" class="text-slate-400 hover:text-primary transition-colors text-xs flex items-center gap-2">
                         <i class="fas fa-download"></i> Download
@@ -639,16 +730,18 @@
             <div class="glass-card flex flex-col relative overflow-hidden">
                 @if($isHalloween)
                 <img src="{{ asset('images/halloween/bats.svg') }}" class="absolute top-2 right-4 w-12 h-6 opacity-20 pointer-events-none" alt="">
+                @elseif($isChristmas)
+                <i class="fas fa-holly-berry absolute top-2 right-4 text-2xl text-emerald-400 opacity-30 pointer-events-none"></i>
                 @endif
                 <h3 class="chart-title relative z-10">
-                    <i class="fas fa-trophy {{ $isHalloween ? '!text-[#ff6f00]' : '' }}"></i> Key Campaigns
+                    <i class="fas fa-trophy {{ $isHalloween ? '!text-[#ff6f00]' : ($isChristmas ? '!text-[#1b5e3f]' : '') }}"></i> Key Campaigns
                 </h3>
                 <div class="flex-1 overflow-y-auto relative z-10">
-                    <table class="custom-table {{ $isHalloween ? 'halloween-table' : '' }}">
+                    <table class="custom-table {{ $isHalloween ? 'halloween-table' : ($isChristmas ? 'christmas-table' : '') }}">
                         <thead>
                             <tr>
-                                <th class="{{ $isHalloween ? '!text-[#7b2cbf] !bg-purple-50/70' : '' }}">Description</th>
-                                <th class="text-right {{ $isHalloween ? '!text-[#7b2cbf] !bg-purple-50/70' : '' }}">Contribution</th>
+                                <th class="{{ $isHalloween ? '!text-[#7b2cbf] !bg-purple-50/70' : ($isChristmas ? '!text-[#15502f] !bg-emerald-50/70' : '') }}">Description</th>
+                                <th class="text-right {{ $isHalloween ? '!text-[#7b2cbf] !bg-purple-50/70' : ($isChristmas ? '!text-[#15502f] !bg-emerald-50/70' : '') }}">Contribution</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -657,7 +750,7 @@
                                 <td class="truncate max-w-[150px]" title="{{ $campaign['description'] }}">
                                     {{ $campaign['description'] ?: 'Untitled' }}
                                 </td>
-                                <td class="text-right font-bold {{ $isHalloween ? '!text-[#7b2cbf]' : '' }}">
+                                <td class="text-right font-bold {{ $isHalloween ? '!text-[#7b2cbf]' : ($isChristmas ? '!text-[#15502f]' : '') }}">
                                     {{ number_format($campaign['contribution'] / 1000, 0) }}k
                                 </td>
                             </tr>
@@ -742,24 +835,27 @@
     }
 
     const isHalloween = {{ $isHalloween ? 'true' : 'false' }};
+    const isChristmas = {{ $isChristmas ? 'true' : 'false' }};
 
     // Premium Color Palette
     const colors = {
-        primary: isHalloween ? '#6320ee' : '#2563eb', // Vibrant purple for managers during Halloween
+        primary: isHalloween ? '#6320ee' : (isChristmas ? '#1b5e3f' : '#2563eb'), // Vibrant purple (Halloween) / pine green (Christmas) for managers
         secondary: '#64748b',
         success: '#10b981',
         warning: '#f59e0b',
         danger: '#ef4444',
         info: '#06b6d4',
-        violet: isHalloween ? '#ff6f00' : '#7c3aed', // Pumpkin orange for top brands during Halloween
+        violet: isHalloween ? '#ff6f00' : (isChristmas ? '#c0392b' : '#7c3aed'), // Pumpkin orange (Halloween) / holly red (Christmas) for top brands
         pink: '#db2777',
         orange: '#ea580c',
-        chart: isHalloween 
+        chart: isHalloween
             ? ['#ff6f00', '#7b2cbf', '#f72585', '#fb8500', '#9b5de5', '#ff9e2c', '#6320ee', '#ef4444']
-            : [
-                '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', 
-                '#0891b2', '#4f46e5', '#9333ea', '#c026d3', '#e11d48'
-            ]
+            : (isChristmas
+                ? ['#1b5e3f', '#c0392b', '#d4af37', '#8ecae6', '#15502f', '#e63946', '#f1f5f9', '#7a2e2e']
+                : [
+                    '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a',
+                    '#0891b2', '#4f46e5', '#9333ea', '#c026d3', '#e11d48'
+                ])
     };
 
     // Common Chart Configuration
@@ -785,12 +881,12 @@
     new Chart(document.getElementById('managerChart'), {
         type: 'bar',
         data: {
-            labels: Object.keys(managerData),
+            labels: Object.keys(managerData).slice(0, 10),
             datasets: [{
-                data: Object.values(managerData),
+                data: Object.values(managerData).slice(0, 10),
                 backgroundColor: colors.primary,
                 borderRadius: 6,
-                barThickness: 18,
+                barThickness: 14,
             }]
         },
         options: {
@@ -799,11 +895,11 @@
             plugins: {
                 ...baseOptions.plugins,
                 datalabels: {
-                    color: '#fff',
+                    color: (ctx) => ctx.dataset.data[ctx.dataIndex] < 2000000 ? colors.secondary : '#fff',
                     anchor: 'end',
-                    align: 'start',
-                    offset: 8,
-                    font: { size: 10, weight: 'bold' },
+                    align: (ctx) => ctx.dataset.data[ctx.dataIndex] < 2000000 ? 'end' : 'start',
+                    offset: 4,
+                    font: { size: 9, weight: 'bold' },
                     formatter: (v) => (v / 1000000).toFixed(1) + 'M'
                 }
             },
@@ -861,7 +957,7 @@
             labels: Object.keys(deptData),
             datasets: [{
                 data: Object.values(deptData),
-                backgroundColor: isHalloween ? '#ff6600' : colors.chart[5],
+                backgroundColor: isHalloween ? '#ff6600' : (isChristmas ? '#15502f' : colors.chart[5]),
                 borderRadius: 8,
                 barThickness: 32,
             }]

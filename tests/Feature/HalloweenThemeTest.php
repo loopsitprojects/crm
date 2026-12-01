@@ -44,8 +44,8 @@ class HalloweenThemeTest extends TestCase
     public function test_it_admin_can_update_halloween_theme_setting(): void
     {
         $response = $this->actingAs($this->itAdmin)
-            ->post(route('settings.halloween.update'), [
-                'halloween_theme_enabled' => '1',
+            ->post(route('settings.seasonal-theme.update'), [
+                'theme' => 'halloween',
             ]);
 
         $response->assertRedirect(route('settings.index', ['section' => 'seasonal-theme']));
@@ -53,50 +53,52 @@ class HalloweenThemeTest extends TestCase
 
         // Now turn it off
         $response = $this->actingAs($this->itAdmin)
-            ->post(route('settings.halloween.update'), []);
+            ->post(route('settings.seasonal-theme.update'), [
+                'theme' => 'none',
+            ]);
 
         $response->assertRedirect(route('settings.index', ['section' => 'seasonal-theme']));
         $this->assertFalse(Setting::isHalloweenTheme());
     }
 
-    public function test_it_admin_can_toggle_halloween_theme_via_ajax(): void
+    public function test_it_admin_can_quick_switch_to_halloween_theme_via_ajax(): void
     {
-        // Set initial state to false
-        Setting::set('halloween_theme_enabled', false, 'theme');
+        // Set initial state to none
+        Setting::set('active_seasonal_theme', 'none', 'theme');
         $this->assertFalse(Setting::isHalloweenTheme());
 
-        // Toggle on
+        // Switch to Halloween
         $response = $this->actingAs($this->itAdmin)
-            ->postJson(route('settings.halloween.toggle'));
+            ->postJson(route('settings.seasonal-theme.update'), ['theme' => 'halloween']);
 
         $response->assertOk()
             ->assertJson([
                 'success' => true,
-                'enabled' => true,
+                'theme' => 'halloween',
             ]);
         $this->assertTrue(Setting::isHalloweenTheme());
 
-        // Toggle off
+        // Switch off
         $response = $this->actingAs($this->itAdmin)
-            ->postJson(route('settings.halloween.toggle'));
+            ->postJson(route('settings.seasonal-theme.update'), ['theme' => 'none']);
 
         $response->assertOk()
             ->assertJson([
                 'success' => true,
-                'enabled' => false,
+                'theme' => 'none',
             ]);
         $this->assertFalse(Setting::isHalloweenTheme());
     }
 
     public function test_it_admin_can_toggle_ghost_peeking_via_ajax(): void
     {
-        Setting::set('halloween_theme_enabled', true, 'theme');
+        Setting::set('active_seasonal_theme', 'halloween', 'theme');
         Setting::set('halloween_ghost_peeking_enabled', true, 'theme');
         $this->assertTrue(Setting::isHalloweenGhostPeeking());
 
         // Toggle off
         $response = $this->actingAs($this->itAdmin)
-            ->postJson(route('settings.halloween.toggle-ghost'));
+            ->postJson(route('settings.seasonal-theme.toggle-feature'), ['feature' => 'ghost']);
 
         $response->assertOk()
             ->assertJson([
@@ -107,7 +109,7 @@ class HalloweenThemeTest extends TestCase
 
         // Toggle on
         $response = $this->actingAs($this->itAdmin)
-            ->postJson(route('settings.halloween.toggle-ghost'));
+            ->postJson(route('settings.seasonal-theme.toggle-feature'), ['feature' => 'ghost']);
 
         $response->assertOk()
             ->assertJson([
@@ -119,29 +121,25 @@ class HalloweenThemeTest extends TestCase
 
     public function test_non_it_admin_cannot_update_or_toggle_halloween_theme(): void
     {
-        Setting::set('halloween_theme_enabled', false, 'theme');
+        Setting::set('active_seasonal_theme', 'none', 'theme');
 
         // Test with Finance Admin (who has general admin privileges, but is not IT Admin)
         $response = $this->actingAs($this->financeAdmin)
-            ->postJson(route('settings.halloween.update'), [
-                'halloween_theme_enabled' => '1',
+            ->postJson(route('settings.seasonal-theme.update'), [
+                'theme' => 'halloween',
             ]);
         $response->assertForbidden();
         $this->assertFalse(Setting::isHalloweenTheme());
 
         $response = $this->actingAs($this->financeAdmin)
-            ->postJson(route('settings.halloween.toggle'));
+            ->postJson(route('settings.seasonal-theme.toggle-feature'), ['feature' => 'ghost']);
         $response->assertForbidden();
         $this->assertFalse(Setting::isHalloweenTheme());
 
-        $response = $this->actingAs($this->financeAdmin)
-            ->postJson(route('settings.halloween.toggle-ghost'));
-        $response->assertForbidden();
-
         // Test with regular user (blocked by prevent.staff middleware and redirected to dashboard)
         $response = $this->actingAs($this->regularUser)
-            ->post(route('settings.halloween.update'), [
-                'halloween_theme_enabled' => '1',
+            ->post(route('settings.seasonal-theme.update'), [
+                'theme' => 'halloween',
             ]);
         $response->assertRedirect(route('dashboard'));
         $this->assertFalse(Setting::isHalloweenTheme());
@@ -305,8 +303,8 @@ class HalloweenThemeTest extends TestCase
 
         // Form submission test
         $response = $this->actingAs($this->itAdmin)
-            ->post(route('settings.halloween.update'), [
-                'halloween_theme_enabled' => '1',
+            ->post(route('settings.seasonal-theme.update'), [
+                'theme' => 'halloween',
                 'halloween_ghost_peeking_enabled' => '0',
             ]);
         $response->assertRedirect(route('settings.index', ['section' => 'seasonal-theme']));

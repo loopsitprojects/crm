@@ -75,12 +75,20 @@
                             id="btn-financial-performance-settings">
                             <i class="fas fa-chart-line mr-2 text-emerald-500"></i> Financial Performance
                         </button>
+                        @php
+                            $activeSeasonalTheme = \App\Models\Setting::activeTheme();
+                        @endphp
                         <button onclick="showSection('seasonal-theme')"
-                            class="section-btn text-left px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-lg bg-white shadow-sm border border-gray-100 hover:border-orange-500 transition-all shrink-0 text-xs sm:text-sm"
+                            class="section-btn text-left px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-lg bg-white shadow-sm border border-gray-100 {{ $activeSeasonalTheme === 'christmas' ? 'hover:border-emerald-600' : 'hover:border-orange-500' }} transition-all shrink-0 text-xs sm:text-sm"
                             id="btn-seasonal-theme">
-                            <i class="fas fa-ghost mr-2 text-orange-500"></i> Halloween Theme
-                            @if(\App\Models\Setting::isHalloweenTheme())
-                                <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-orange-100 text-orange-700 animate-pulse">ON</span>
+                            @if($activeSeasonalTheme === 'christmas')
+                                <i class="fas fa-tree mr-2 text-emerald-600"></i> Seasonal Theme
+                                <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700 animate-pulse">CHRISTMAS</span>
+                            @elseif($activeSeasonalTheme === 'halloween')
+                                <i class="fas fa-ghost mr-2 text-orange-500"></i> Seasonal Theme
+                                <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-orange-100 text-orange-700 animate-pulse">HALLOWEEN</span>
+                            @else
+                                <i class="fas fa-circle-xmark mr-2 text-gray-400"></i> Seasonal Theme
                             @endif
                         </button>
                     @endif
@@ -2432,81 +2440,68 @@
                 @endif
 
                 @if(auth()->user()->isITAdmin())
-                    <!-- Seasonal Theme (Halloween) Section -->
+                    <!-- Seasonal Theme Section (None / Halloween / Christmas) -->
                     <section id="section-seasonal-theme" class="settings-section hidden space-y-6">
                         @php
-                            $halloweenEnabled = \App\Models\Setting::isHalloweenTheme();
+                            $activeSeasonalTheme = \App\Models\Setting::activeTheme();
+                            $ghostRawEnabled = filter_var(\App\Models\Setting::get('halloween_ghost_peeking_enabled', true), FILTER_VALIDATE_BOOLEAN);
+                            $snowRawEnabled = filter_var(\App\Models\Setting::get('christmas_snow_enabled', true), FILTER_VALIDATE_BOOLEAN);
+                            $themeBadge = [
+                                'none' => ['label' => 'Off', 'class' => 'bg-gray-100 text-gray-600 border-gray-200'],
+                                'halloween' => ['label' => 'Active 🎃', 'class' => 'bg-orange-100 text-orange-800 border-orange-200 animate-pulse'],
+                                'christmas' => ['label' => 'Active 🎄', 'class' => 'bg-emerald-100 text-emerald-800 border-emerald-200 animate-pulse'],
+                            ][$activeSeasonalTheme];
                         @endphp
-                        <form action="{{ route('settings.halloween.update') }}" method="POST" id="halloweenThemeForm">
+                        <form action="{{ route('settings.seasonal-theme.update') }}" method="POST" id="seasonalThemeForm">
                             @csrf
-                            <div class="bg-white rounded-xl shadow-md overflow-hidden border border-orange-100">
-                                <div class="px-6 py-4 border-b border-orange-100 flex items-center justify-between bg-gradient-to-r from-orange-50/60 to-purple-50/40">
+                            <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+                                <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-orange-50/40 via-white to-emerald-50/40">
                                     <div class="flex items-center space-x-3">
-                                        <div class="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center text-xl shadow-xs">
-                                            🎃
+                                        <div class="w-10 h-10 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center text-xl shadow-xs" id="seasonalThemeHeaderIcon">
+                                            {{ $activeSeasonalTheme === 'christmas' ? '🎄' : ($activeSeasonalTheme === 'halloween' ? '🎃' : '🗓️') }}
                                         </div>
                                         <div>
                                             <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-                                                Halloween Seasonal Theme & Effects
-                                                @if($halloweenEnabled)
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-orange-100 text-orange-800 border border-orange-200 animate-pulse">
-                                                        Active 🎃
-                                                    </span>
-                                                @else
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gray-100 text-gray-600 border border-gray-200">
-                                                        Off
-                                                    </span>
-                                                @endif
+                                                Seasonal Theme & Effects
+                                                <span id="themeStatusBadge" class="px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border {{ $themeBadge['class'] }}">
+                                                    {{ $themeBadge['label'] }}
+                                                </span>
                                             </h3>
-                                            <p class="text-xs text-gray-500 mt-0.5">Control the spooky Halloween visual makeover across the entire Loops CRM</p>
+                                            <p class="text-xs text-gray-500 mt-0.5">Pick at most one seasonal visual makeover for the entire Loops CRM</p>
                                         </div>
                                     </div>
                                     <button type="submit"
-                                        class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-lg text-sm font-bold transition-all shadow-md hover:shadow-orange-500/25 active:scale-95 flex items-center gap-2">
+                                        class="px-5 py-2.5 bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black text-white rounded-lg text-sm font-bold transition-all shadow-md active:scale-95 flex items-center gap-2">
                                         <i class="fas fa-save"></i>
                                         <span>Save Changes</span>
                                     </button>
                                 </div>
 
                                 <div class="p-6 space-y-6">
-                                    <!-- Master Toggle Card -->
-                                    <div class="p-5 rounded-2xl border-2 {{ $halloweenEnabled ? 'border-orange-400 bg-orange-50/40 shadow-sm' : 'border-gray-200 bg-gray-50/50' }} transition-all">
-                                        <div class="flex items-center justify-between">
-                                            <div class="flex items-start space-x-4">
-                                                <div class="w-12 h-12 rounded-xl {{ $halloweenEnabled ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/30' : 'bg-gray-200 text-gray-500' }} flex items-center justify-center text-2xl shrink-0 transition-all">
-                                                    <i class="fas fa-spider"></i>
-                                                </div>
-                                                <div>
-                                                    <div class="flex items-center space-x-3">
-                                                        <h4 class="text-base font-black text-gray-800">System-wide Halloween Theme</h4>
-                                                        <span id="themeStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider {{ $halloweenEnabled ? 'bg-orange-500 text-white shadow-xs' : 'bg-gray-200 text-gray-600' }}">
-                                                            {{ $halloweenEnabled ? 'ENABLED' : 'DISABLED' }}
-                                                        </span>
-                                                    </div>
-                                                    <p class="text-xs text-gray-600 mt-1 max-w-xl">
-                                                        When turned on, Loops CRM adopts the Halloween theme: haunted login background, witch hat on logo, glowing pumpkin navigation, dark spooky sidebar, Halloween chart palettes, and animated seasonal touches.
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <!-- Toggle Switch -->
-                                            <div class="flex items-center space-x-3 shrink-0 ml-4">
-                                                <label class="relative inline-flex items-center cursor-pointer select-none">
-                                                    <input type="checkbox" name="halloween_theme_enabled" id="halloweenThemeToggle" value="1"
-                                                        {{ $halloweenEnabled ? 'checked' : '' }}
-                                                        onchange="handleThemeToggleChange(this)"
-                                                        class="sr-only peer">
-                                                    <div class="w-14 h-7 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-orange-500 peer-checked:to-amber-500 peer-checked:shadow-md peer-checked:shadow-orange-500/30"></div>
-                                                </label>
-                                            </div>
-                                        </div>
+                                    <!-- Theme Selector Tiles -->
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <label class="theme-tile relative p-5 rounded-2xl border-2 cursor-pointer transition-all {{ $activeSeasonalTheme === 'none' ? 'border-gray-400 bg-gray-50 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300' }}" data-theme-tile="none">
+                                            <input type="radio" name="theme" value="none" class="sr-only" onchange="handleThemeRadioChange(this)" {{ $activeSeasonalTheme === 'none' ? 'checked' : '' }}>
+                                            <div class="w-12 h-12 rounded-xl bg-gray-200 text-gray-500 flex items-center justify-center text-2xl mb-3"><i class="fas fa-circle-xmark"></i></div>
+                                            <h4 class="text-base font-black text-gray-800">No Seasonal Theme</h4>
+                                            <p class="text-xs text-gray-500 mt-1">Standard Loops CRM look, year-round.</p>
+                                        </label>
+                                        <label class="theme-tile relative p-5 rounded-2xl border-2 cursor-pointer transition-all {{ $activeSeasonalTheme === 'halloween' ? 'border-orange-400 bg-orange-50/40 shadow-sm' : 'border-gray-200 bg-white hover:border-orange-300' }}" data-theme-tile="halloween">
+                                            <input type="radio" name="theme" value="halloween" class="sr-only" onchange="handleThemeRadioChange(this)" {{ $activeSeasonalTheme === 'halloween' ? 'checked' : '' }}>
+                                            <div class="w-12 h-12 rounded-xl bg-orange-500 text-white shadow-lg shadow-orange-500/30 flex items-center justify-center text-2xl mb-3">🎃</div>
+                                            <h4 class="text-base font-black text-gray-800">Halloween</h4>
+                                            <p class="text-xs text-gray-500 mt-1">Haunted login, spooky sidebar, pumpkin navigation, peeking ghost.</p>
+                                        </label>
+                                        <label class="theme-tile relative p-5 rounded-2xl border-2 cursor-pointer transition-all {{ $activeSeasonalTheme === 'christmas' ? 'border-emerald-500 bg-emerald-50/40 shadow-sm' : 'border-gray-200 bg-white hover:border-emerald-300' }}" data-theme-tile="christmas">
+                                            <input type="radio" name="theme" value="christmas" class="sr-only" onchange="handleThemeRadioChange(this)" {{ $activeSeasonalTheme === 'christmas' ? 'checked' : '' }}>
+                                            <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white shadow-lg shadow-emerald-500/30 flex items-center justify-center text-2xl mb-3">🎄</div>
+                                            <h4 class="text-base font-black text-gray-800">Christmas</h4>
+                                            <p class="text-xs text-gray-500 mt-1">Festive login, falling snow, string lights, holiday chart colors.</p>
+                                        </label>
                                     </div>
 
-                                    @php
-                                        $ghostRawEnabled = filter_var(\App\Models\Setting::get('halloween_ghost_peeking_enabled', true), FILTER_VALIDATE_BOOLEAN);
-                                    @endphp
-                                    <!-- Ghost Peeking Toggle Card -->
-                                    <div class="p-5 rounded-2xl border-2 {{ $ghostRawEnabled ? 'border-purple-300 bg-purple-50/40 shadow-sm' : 'border-gray-200 bg-gray-50/50' }} transition-all" id="ghostPeekingCard">
+                                    <!-- Halloween Sub-feature: Ghost Peeking Toggle Card -->
+                                    <div class="seasonal-subpanel p-5 rounded-2xl border-2 {{ $ghostRawEnabled ? 'border-purple-300 bg-purple-50/40 shadow-sm' : 'border-gray-200 bg-gray-50/50' }} transition-all {{ $activeSeasonalTheme === 'halloween' ? '' : 'hidden' }}" data-subpanel="halloween" id="ghostPeekingCard">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-start space-x-4">
                                                 <div class="w-12 h-12 rounded-xl {{ $ghostRawEnabled ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/30' : 'bg-gray-200 text-gray-500' }} flex items-center justify-center text-2xl shrink-0 transition-all" id="ghostCardIcon">
@@ -2518,23 +2513,18 @@
                                                         <span id="ghostStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider {{ $ghostRawEnabled ? 'bg-purple-600 text-white shadow-xs' : 'bg-gray-200 text-gray-600' }}">
                                                             {{ $ghostRawEnabled ? 'ENABLED' : 'DISABLED' }}
                                                         </span>
-                                                        @if(!$halloweenEnabled)
-                                                            <span class="text-xs text-amber-600 font-medium italic">(Theme is currently off)</span>
-                                                        @endif
                                                     </div>
                                                     <p class="text-xs text-gray-600 mt-1 max-w-xl">
-                                                        Controls the realistic Flutter AI Vision ghost that sneaks in and peeks sequentially from all 4 corners of the screen (Top-Left, Top-Right, Bottom-Right, Bottom-Left) with timed suspense gaps. Uncheck or toggle off if you prefer a quieter experience without pop-in spirits.
+                                                        Controls the realistic ghost that sneaks in and peeks sequentially from all 4 corners of the screen (Top-Left, Top-Right, Bottom-Right, Bottom-Left) with timed suspense gaps. Uncheck if you prefer a quieter experience without pop-in spirits.
                                                     </p>
                                                 </div>
                                             </div>
-
-                                            <!-- Toggle Switch -->
                                             <div class="flex items-center space-x-3 shrink-0 ml-4">
                                                 <input type="hidden" name="halloween_ghost_peeking_enabled" value="0">
                                                 <label class="relative inline-flex items-center cursor-pointer select-none">
                                                     <input type="checkbox" name="halloween_ghost_peeking_enabled" id="halloweenGhostToggle" value="1"
                                                         {{ $ghostRawEnabled ? 'checked' : '' }}
-                                                        onchange="handleGhostToggleChange(this)"
+                                                        onchange="handleSubFeatureToggleChange(this, 'ghost')"
                                                         class="sr-only peer">
                                                     <div class="w-14 h-7 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-purple-600 peer-checked:to-indigo-600 peer-checked:shadow-md peer-checked:shadow-purple-500/30"></div>
                                                 </label>
@@ -2542,9 +2532,40 @@
                                         </div>
                                     </div>
 
-                                    <!-- Features Breakdown Grid -->
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                                        <!-- Feature 1: Login Screen -->
+                                    <!-- Christmas Sub-feature: Falling Snow Toggle Card -->
+                                    <div class="seasonal-subpanel p-5 rounded-2xl border-2 {{ $snowRawEnabled ? 'border-sky-300 bg-sky-50/40 shadow-sm' : 'border-gray-200 bg-gray-50/50' }} transition-all {{ $activeSeasonalTheme === 'christmas' ? '' : 'hidden' }}" data-subpanel="christmas" id="snowCard">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-start space-x-4">
+                                                <div class="w-12 h-12 rounded-xl {{ $snowRawEnabled ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/30' : 'bg-gray-200 text-gray-500' }} flex items-center justify-center text-2xl shrink-0 transition-all" id="snowCardIcon">
+                                                    ❄️
+                                                </div>
+                                                <div>
+                                                    <div class="flex items-center space-x-3">
+                                                        <h4 class="text-base font-black text-gray-800">Falling Snow Animation</h4>
+                                                        <span id="snowStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider {{ $snowRawEnabled ? 'bg-sky-500 text-white shadow-xs' : 'bg-gray-200 text-gray-600' }}">
+                                                            {{ $snowRawEnabled ? 'ENABLED' : 'DISABLED' }}
+                                                        </span>
+                                                    </div>
+                                                    <p class="text-xs text-gray-600 mt-1 max-w-xl">
+                                                        Controls the gentle ambient snowfall drifting down the screen. Uncheck if you prefer a calmer, snow-free holiday look.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center space-x-3 shrink-0 ml-4">
+                                                <input type="hidden" name="christmas_snow_enabled" value="0">
+                                                <label class="relative inline-flex items-center cursor-pointer select-none">
+                                                    <input type="checkbox" name="christmas_snow_enabled" id="christmasSnowToggle" value="1"
+                                                        {{ $snowRawEnabled ? 'checked' : '' }}
+                                                        onchange="handleSubFeatureToggleChange(this, 'snow')"
+                                                        class="sr-only peer">
+                                                    <div class="w-14 h-7 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-sky-500 peer-checked:to-blue-600 peer-checked:shadow-md peer-checked:shadow-sky-500/30"></div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Halloween Features Breakdown -->
+                                    <div class="seasonal-features grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 {{ $activeSeasonalTheme === 'halloween' ? '' : 'hidden' }}" data-features="halloween">
                                         <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-orange-300 transition-all group">
                                             <div class="flex items-start space-x-3">
                                                 <div class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
@@ -2556,8 +2577,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <!-- Feature 2: Spooky Sidebar -->
                                         <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-orange-300 transition-all group">
                                             <div class="flex items-start space-x-3">
                                                 <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
@@ -2569,8 +2588,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <!-- Feature 3: Header Banner -->
                                         <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-orange-300 transition-all group">
                                             <div class="flex items-start space-x-3">
                                                 <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
@@ -2582,8 +2599,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
-                                        <!-- Feature 4: Halloween Charts -->
                                         <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-orange-300 transition-all group">
                                             <div class="flex items-start space-x-3">
                                                 <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
@@ -2597,23 +2612,100 @@
                                         </div>
                                     </div>
 
-                                    <!-- Quick Toggle AJAX Notice -->
-                                    <div class="p-4 bg-orange-50/70 border border-orange-200 rounded-xl text-xs text-orange-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                                        <div class="flex items-center space-x-2">
-                                            <i class="fas fa-magic text-orange-500 text-base"></i>
-                                            <span>
-                                                <strong>Tip:</strong> Flip either switch and click <strong>Save Changes</strong>, or use the instant toggle buttons for immediate updates without reloading!
-                                            </span>
+                                    <!-- Christmas Features Breakdown -->
+                                    <div class="seasonal-features grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 {{ $activeSeasonalTheme === 'christmas' ? '' : 'hidden' }}" data-features="christmas">
+                                        <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-emerald-300 transition-all group">
+                                            <div class="flex items-start space-x-3">
+                                                <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                                                    ❄️
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <h5 class="text-sm font-bold text-gray-800">Festive Login Experience</h5>
+                                                    <p class="text-xs text-gray-500 mt-0.5">Cozy candlelit Christmas cabin backdrop with a decorated tree, gentle falling snow, and a Santa hat on the logo.</p>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div class="flex items-center gap-2 shrink-0">
-                                            <button type="button" onclick="quickToggleGhostAjax()"
-                                                class="px-3 py-1.5 bg-white hover:bg-purple-50 border border-purple-300 text-purple-700 font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-2xs">
-                                                <i class="fas fa-ghost text-purple-500"></i>
-                                                <span>Quick Ghost Toggle</span>
+                                        <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-emerald-300 transition-all group">
+                                            <div class="flex items-start space-x-3">
+                                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                                                    🎄
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <h5 class="text-sm font-bold text-gray-800">Festive Sidebar & Navigation</h5>
+                                                    <p class="text-xs text-gray-500 mt-0.5">Santa hat on the LOOPS logo, festive green active pills, and a cozy warm Christmas scene at the bottom.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-emerald-300 transition-all group">
+                                            <div class="flex items-start space-x-3">
+                                                <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                                                    🔔
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <h5 class="text-sm font-bold text-gray-800">Header Garlands & Badges</h5>
+                                                    <p class="text-xs text-gray-500 mt-0.5">Slender pine garland across the top header, plus animated Santa sleigh & reindeer on the Total Contribution card.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="p-4 rounded-xl border border-gray-200 bg-white hover:border-emerald-300 transition-all group">
+                                            <div class="flex items-start space-x-3">
+                                                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5 group-hover:scale-110 transition-transform">
+                                                    📊
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <h5 class="text-sm font-bold text-gray-800">Festive Chart Color Palettes</h5>
+                                                    <p class="text-xs text-gray-500 mt-0.5">Dashboard charts transition to festive holiday tones: pine green, holly red, warm gold, and icy blue accents.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Quick Toggle AJAX Notice -->
+                                    <div class="p-4 bg-slate-50/80 border border-slate-200 rounded-xl space-y-3">
+                                        <div class="flex items-start space-x-2.5 text-xs text-slate-700">
+                                            <div class="w-6 h-6 rounded-md bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                                                <i class="fas fa-magic text-xs"></i>
+                                            </div>
+                                            <p class="leading-relaxed flex-1">
+                                                <strong class="font-bold text-slate-900">Tip:</strong> Select a theme option above and click <strong class="font-bold text-slate-900">Save Changes</strong>, or use the instant buttons below for immediate live updates without reloading!
+                                            </p>
+                                        </div>
+                                        <div class="pt-2.5 border-t border-slate-200/80 flex items-center gap-2 flex-wrap">
+                                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Quick Actions:</span>
+                                            @if($activeSeasonalTheme === 'halloween')
+                                                <button type="button" onclick="quickToggleFeatureAjax('ghost')"
+                                                    class="px-3 py-1.5 bg-white hover:bg-purple-50 border border-purple-300 text-purple-700 font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95">
+                                                    <i class="fas fa-ghost text-purple-500"></i>
+                                                    <span>Quick Ghost Toggle</span>
+                                                </button>
+                                            @elseif($activeSeasonalTheme === 'christmas')
+                                                <button type="button" onclick="quickToggleFeatureAjax('snow')"
+                                                    class="px-3 py-1.5 bg-white hover:bg-sky-50 border border-sky-300 text-sky-700 font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95">
+                                                    <i class="fas fa-snowflake text-sky-500"></i>
+                                                    <span>Quick Snow Toggle</span>
+                                                </button>
+                                            @endif
+                                            <button type="button" onclick="quickSwitchThemeAjax('halloween')"
+                                                class="px-3 py-1.5 bg-white hover:bg-orange-50 border {{ $activeSeasonalTheme === 'halloween' ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-200 text-orange-800' : 'border-orange-300 text-orange-700' }} font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95">
+                                                <span>🎃 Switch to Halloween</span>
+                                                @if($activeSeasonalTheme === 'halloween')
+                                                    <span class="text-[9px] bg-orange-200 text-orange-800 px-1.5 py-0.2 rounded font-extrabold uppercase">Active</span>
+                                                @endif
                                             </button>
-                                            <button type="button" onclick="quickToggleThemeAjax()"
-                                                class="px-3 py-1.5 bg-white hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg text-xs transition-colors flex items-center gap-1.5 shadow-2xs">
-                                                <span>🎃 Quick Theme Toggle</span>
+                                            <button type="button" onclick="quickSwitchThemeAjax('christmas')"
+                                                class="px-3 py-1.5 bg-white hover:bg-emerald-50 border {{ $activeSeasonalTheme === 'christmas' ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-200 text-emerald-800' : 'border-emerald-300 text-emerald-700' }} font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95">
+                                                <span>🎄 Switch to Christmas</span>
+                                                @if($activeSeasonalTheme === 'christmas')
+                                                    <span class="text-[9px] bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded font-extrabold uppercase">Active</span>
+                                                @endif
+                                            </button>
+                                            <button type="button" onclick="quickSwitchThemeAjax('none')"
+                                                class="px-3 py-1.5 bg-white hover:bg-rose-50 border {{ $activeSeasonalTheme === 'none' ? 'border-gray-500 bg-gray-100 text-gray-800' : 'border-gray-300 hover:border-rose-300 text-gray-700 hover:text-rose-700' }} font-bold rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95">
+                                                <i class="fas fa-power-off text-gray-400"></i>
+                                                <span>Turn Off</span>
+                                                @if($activeSeasonalTheme === 'none')
+                                                    <span class="text-[9px] bg-gray-200 text-gray-700 px-1.5 py-0.2 rounded font-extrabold uppercase">Active</span>
+                                                @endif
                                             </button>
                                         </div>
                                     </div>
@@ -3040,97 +3132,92 @@
             document.getElementById('editDepartmentModal').classList.remove('hidden');
         }
 
-        function handleThemeToggleChange(input) {
-            const isChecked = input.checked;
+        const seasonalThemeBadgeClass = {
+            none: 'bg-gray-100 text-gray-600 border-gray-200',
+            halloween: 'bg-orange-100 text-orange-800 border-orange-200 animate-pulse',
+            christmas: 'bg-emerald-100 text-emerald-800 border-emerald-200 animate-pulse',
+        };
+        const seasonalThemeBadgeLabel = { none: 'Off', halloween: 'Active 🎃', christmas: 'Active 🎄' };
+        const seasonalThemeHeaderIcon = { none: '🗓️', halloween: '🎃', christmas: '🎄' };
+        const seasonalThemeTileActiveClass = {
+            none: ['border-gray-400', 'bg-gray-50', 'shadow-sm'],
+            halloween: ['border-orange-400', 'bg-orange-50/40', 'shadow-sm'],
+            christmas: ['border-emerald-500', 'bg-emerald-50/40', 'shadow-sm'],
+        };
+        const seasonalThemeTileIdleClass = ['border-gray-200', 'bg-white'];
+
+        function handleThemeRadioChange(radio) {
+            const theme = radio.value;
+
             const badge = document.getElementById('themeStatusBadge');
             if (badge) {
-                badge.textContent = isChecked ? 'ENABLED' : 'DISABLED';
-                badge.className = isChecked 
-                    ? 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-orange-500 text-white shadow-xs'
-                    : 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gray-200 text-gray-600';
+                badge.textContent = seasonalThemeBadgeLabel[theme];
+                badge.className = 'px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ' + seasonalThemeBadgeClass[theme];
             }
-        }
+            const headerIcon = document.getElementById('seasonalThemeHeaderIcon');
+            if (headerIcon) headerIcon.textContent = seasonalThemeHeaderIcon[theme];
 
-        function handleGhostToggleChange(input) {
-            const isChecked = input.checked;
-            const badge = document.getElementById('ghostStatusBadge');
-            const card = document.getElementById('ghostPeekingCard');
-            const icon = document.getElementById('ghostCardIcon');
-            if (badge) {
-                badge.textContent = isChecked ? 'ENABLED' : 'DISABLED';
-                badge.className = isChecked 
-                    ? 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-600 text-white shadow-xs'
-                    : 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gray-200 text-gray-600';
-            }
-            if (card) {
-                if (isChecked) {
-                    card.classList.remove('border-gray-200', 'bg-gray-50/50');
-                    card.classList.add('border-purple-300', 'bg-purple-50/40', 'shadow-sm');
-                } else {
-                    card.classList.remove('border-purple-300', 'bg-purple-50/40', 'shadow-sm');
-                    card.classList.add('border-gray-200', 'bg-gray-50/50');
-                }
-            }
-            if (icon) {
-                if (isChecked) {
-                    icon.className = 'w-12 h-12 rounded-xl bg-purple-600 text-white shadow-lg shadow-purple-500/30 flex items-center justify-center text-2xl shrink-0 transition-all';
-                } else {
-                    icon.className = 'w-12 h-12 rounded-xl bg-gray-200 text-gray-500 flex items-center justify-center text-2xl shrink-0 transition-all';
-                }
-            }
-        }
+            document.querySelectorAll('[data-theme-tile]').forEach(tile => {
+                const tileTheme = tile.dataset.themeTile;
+                tile.classList.remove(...seasonalThemeTileIdleClass, ...seasonalThemeTileActiveClass.none, ...seasonalThemeTileActiveClass.halloween, ...seasonalThemeTileActiveClass.christmas);
+                tile.classList.add(...(tileTheme === theme ? seasonalThemeTileActiveClass[tileTheme] : seasonalThemeTileIdleClass));
+            });
 
-        function quickToggleGhostAjax() {
-            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            fetch('{{ route('settings.halloween.toggle-ghost') }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': token
-                }
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    if (window.Swal) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: data.enabled ? '👻 Ghost Peeking Enabled!' : 'Ghost Peeking Disabled',
-                            text: data.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload();
-                        });
-                    } else {
-                        window.location.reload();
-                    }
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                document.getElementById('halloweenThemeForm')?.submit();
+            document.querySelectorAll('[data-subpanel]').forEach(panel => {
+                panel.classList.toggle('hidden', panel.dataset.subpanel !== theme);
+            });
+            document.querySelectorAll('[data-features]').forEach(panel => {
+                panel.classList.toggle('hidden', panel.dataset.features !== theme);
             });
         }
 
-        function quickToggleThemeAjax() {
+        const seasonalSubFeatureColors = {
+            ghost: { badge: 'bg-purple-600', border: ['border-purple-300', 'bg-purple-50/40'], icon: 'bg-purple-600 shadow-purple-500/30' },
+            snow: { badge: 'bg-sky-500', border: ['border-sky-300', 'bg-sky-50/40'], icon: 'bg-sky-500 shadow-sky-500/30' },
+        };
+
+        function handleSubFeatureToggleChange(input, feature) {
+            const isChecked = input.checked;
+            const colors = seasonalSubFeatureColors[feature];
+            const badge = document.getElementById(feature === 'ghost' ? 'ghostStatusBadge' : 'snowStatusBadge');
+            const card = document.getElementById(feature === 'ghost' ? 'ghostPeekingCard' : 'snowCard');
+            const icon = document.getElementById(feature === 'ghost' ? 'ghostCardIcon' : 'snowCardIcon');
+
+            if (badge) {
+                badge.textContent = isChecked ? 'ENABLED' : 'DISABLED';
+                badge.className = isChecked
+                    ? 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ' + colors.badge + ' text-white shadow-xs'
+                    : 'px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-gray-200 text-gray-600';
+            }
+            if (card) {
+                card.classList.remove('border-gray-200', 'bg-gray-50/50', 'shadow-sm', ...colors.border);
+                card.classList.add(...(isChecked ? [...colors.border, 'shadow-sm'] : ['border-gray-200', 'bg-gray-50/50']));
+            }
+            if (icon) {
+                icon.className = 'w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 transition-all ' +
+                    (isChecked ? 'text-white shadow-lg ' + colors.icon : 'bg-gray-200 text-gray-500');
+            }
+        }
+
+        function quickSwitchThemeAjax(theme) {
             const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            fetch('{{ route('settings.halloween.toggle') }}', {
+            fetch('{{ route('settings.seasonal-theme.update') }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': token
-                }
+                },
+                body: JSON.stringify({ theme: theme })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    const titles = { none: 'Seasonal Theme Turned Off', halloween: '🎃 Spooky Season Activated!', christmas: '🎄 Christmas Cheer Activated!' };
                     if (window.Swal) {
                         Swal.fire({
                             icon: 'success',
-                            title: data.enabled ? '🎃 Spooky Season Activated!' : 'Standard Theme Restored',
+                            title: titles[data.theme],
                             text: data.message,
                             timer: 1500,
                             showConfirmButton: false
@@ -3144,7 +3231,46 @@
             })
             .catch(err => {
                 console.error(err);
-                document.getElementById('halloweenThemeForm')?.submit();
+                document.getElementById('seasonalThemeForm')?.submit();
+            });
+        }
+
+        function quickToggleFeatureAjax(feature) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('{{ route('settings.seasonal-theme.toggle-feature') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token
+                },
+                body: JSON.stringify({ feature: feature })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const titles = {
+                        ghost: data.enabled ? '👻 Ghost Peeking Enabled!' : 'Ghost Peeking Disabled',
+                        snow: data.enabled ? '❄️ Falling Snow Enabled!' : 'Falling Snow Disabled',
+                    };
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: titles[feature],
+                            text: data.message,
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    } else {
+                        window.location.reload();
+                    }
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('seasonalThemeForm')?.submit();
             });
         }
 

@@ -187,8 +187,11 @@ window.refreshPwaApp = function(btn) {
     const isIOS = (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream)
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isAndroid = /Android/.test(navigator.userAgent);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches 
-        || window.navigator.standalone === true 
+    const isStandalone = document.documentElement.classList.contains('pwa-installed')
+        || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(function(m) {
+            return window.matchMedia('(display-mode: ' + m + ')').matches;
+        })
+        || window.navigator.standalone === true
         || document.referrer.includes('android-app://');
 
     const mobileBanner = document.getElementById('pwa-mobile-banner');

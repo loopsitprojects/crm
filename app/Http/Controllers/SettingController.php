@@ -1147,10 +1147,10 @@ class SettingController extends Controller
     }
 
     /**
-     * Update Halloween Theme settings.
+     * Update Seasonal Theme settings (None / Halloween / Christmas).
      * Accessible strictly by IT Admin.
      */
-    public function updateHalloweenTheme(Request $request)
+    public function updateSeasonalTheme(Request $request)
     {
         $user = auth()->user();
 
@@ -1161,37 +1161,58 @@ class SettingController extends Controller
             abort(403, 'Unauthorized action. Only IT Admin can configure theme settings.');
         }
 
-        $enabled = $request->boolean('halloween_theme_enabled');
-        Setting::set('halloween_theme_enabled', $enabled ? '1' : '0', 'theme');
+        $theme = $request->input('theme', 'none');
+        if (!in_array($theme, ['none', 'halloween', 'christmas'], true)) {
+            $theme = 'none';
+        }
 
-        $logData = ['halloween_theme_enabled' => $enabled];
+        Setting::set('active_seasonal_theme', $theme, 'theme');
+        // Keep the legacy boolean truthful, since Setting::activeTheme() falls back to it
+        // for installs that haven't saved the new selector yet.
+        Setting::set('halloween_theme_enabled', $theme === 'halloween' ? '1' : '0', 'theme');
 
-        if ($request->has('halloween_ghost_peeking_enabled')) {
+        $logData = ['active_seasonal_theme' => $theme];
+
+        if ($theme === 'halloween' && $request->has('halloween_ghost_peeking_enabled')) {
             $ghostEnabled = $request->boolean('halloween_ghost_peeking_enabled');
             Setting::set('halloween_ghost_peeking_enabled', $ghostEnabled ? '1' : '0', 'theme');
             $logData['halloween_ghost_peeking_enabled'] = $ghostEnabled;
         }
 
-        $this->logAction($enabled ? 'Updated Halloween Seasonal Theme Settings' : 'Disabled Halloween Seasonal Theme', null, $logData);
+        if ($theme === 'christmas' && $request->has('christmas_snow_enabled')) {
+            $snowEnabled = $request->boolean('christmas_snow_enabled');
+            Setting::set('christmas_snow_enabled', $snowEnabled ? '1' : '0', 'theme');
+            $logData['christmas_snow_enabled'] = $snowEnabled;
+        }
+
+        $messages = [
+            'none' => 'Seasonal theme turned off.',
+            'halloween' => 'Halloween theme settings updated! 🎃',
+            'christmas' => 'Christmas theme settings updated! 🎄',
+        ];
+
+        $this->logAction("Updated Seasonal Theme Settings: {$theme}", null, $logData);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'enabled' => $enabled,
+                'theme' => $theme,
                 'ghost_enabled' => Setting::isHalloweenGhostPeeking(),
-                'message' => $enabled ? 'Halloween theme settings updated! 🎃' : 'Halloween theme deactivated.'
+                'snow_enabled' => Setting::isChristmasSnowEnabled(),
+                'message' => $messages[$theme],
             ]);
         }
 
         return redirect()->route('settings.index', ['section' => 'seasonal-theme'])
-            ->with('success', $enabled ? 'Halloween seasonal settings saved! 🎃' : 'Halloween seasonal theme turned off.')
+            ->with('success', $messages[$theme])
             ->with('section', 'seasonal-theme');
     }
 
     /**
-     * Quick toggle for Halloween theme (can be called via AJAX from IT Admin Settings).
+     * Quick toggle for a sub-feature of the currently active seasonal theme
+     * (ghost peeking for Halloween, falling snow for Christmas).
      */
-    public function toggleHalloweenTheme(Request $request)
+    public function toggleSeasonalSubFeature(Request $request)
     {
         $user = auth()->user();
 
@@ -1202,57 +1223,41 @@ class SettingController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $current = Setting::isHalloweenTheme();
-        $new = !$current;
-        Setting::set('halloween_theme_enabled', $new ? '1' : '0', 'theme');
+        $feature = $request->input('feature');
+        $activeTheme = Setting::activeTheme();
 
-        $this->logAction($new ? 'Toggled ON Halloween Seasonal Theme' : 'Toggled OFF Halloween Seasonal Theme', null, [
-            'halloween_theme_enabled' => $new
-        ]);
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'enabled' => $new,
-                'message' => $new ? 'Halloween theme is now ON! 🎃' : 'Halloween theme is now OFF.'
-            ]);
-        }
-
-        return back()->with('success', $new ? 'Halloween theme is now ON! 🎃' : 'Halloween theme is now OFF.');
-    }
-
-    /**
-     * Quick toggle for Ghost Peeking effect (can be called via AJAX from IT Admin Settings).
-     */
-    public function toggleHalloweenGhost(Request $request)
-    {
-        $user = auth()->user();
-
-        if (!$user || !$user->isITAdmin()) {
+        if ($feature === 'ghost' && $activeTheme === 'halloween') {
+            $key = 'halloween_ghost_peeking_enabled';
+            $new = !filter_var(Setting::get($key, true), FILTER_VALIDATE_BOOLEAN);
+            Setting::set($key, $new ? '1' : '0', 'theme');
+            $this->logAction($new ? 'Toggled ON Halloween Ghost Peeking' : 'Toggled OFF Halloween Ghost Peeking', null, [$key => $new]);
+            $message = $new ? 'Ghost peeking animation is now ENABLED! 👻' : 'Ghost peeking animation is now DISABLED.';
+            $active = Setting::isHalloweenGhostPeeking();
+        } elseif ($feature === 'snow' && $activeTheme === 'christmas') {
+            $key = 'christmas_snow_enabled';
+            $new = !filter_var(Setting::get($key, true), FILTER_VALIDATE_BOOLEAN);
+            Setting::set($key, $new ? '1' : '0', 'theme');
+            $this->logAction($new ? 'Toggled ON Christmas Falling Snow' : 'Toggled OFF Christmas Falling Snow', null, [$key => $new]);
+            $message = $new ? 'Falling snow animation is now ENABLED! ❄️' : 'Falling snow animation is now DISABLED.';
+            $active = Setting::isChristmasSnowEnabled();
+        } else {
+            $message = 'That feature does not belong to the currently active seasonal theme.';
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'Unauthorized action. Only IT Admin can configure theme settings.'], 403);
+                return response()->json(['success' => false, 'message' => $message], 422);
             }
-            abort(403, 'Unauthorized action.');
+            return back()->with('error', $message);
         }
-
-        $current = filter_var(Setting::get('halloween_ghost_peeking_enabled', true), FILTER_VALIDATE_BOOLEAN);
-        $new = !$current;
-        Setting::set('halloween_ghost_peeking_enabled', $new ? '1' : '0', 'theme');
-
-        $this->logAction($new ? 'Toggled ON Halloween Ghost Peeking' : 'Toggled OFF Halloween Ghost Peeking', null, [
-            'halloween_ghost_peeking_enabled' => $new
-        ]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'enabled' => $new,
-                'active' => Setting::isHalloweenGhostPeeking(),
-                'message' => $new ? 'Ghost peeking animation is now ENABLED! 👻' : 'Ghost peeking animation is now DISABLED.'
+                'active' => $active,
+                'message' => $message,
             ]);
         }
 
-        return back()->with('success', $new ? 'Ghost peeking animation is now ENABLED! 👻' : 'Ghost peeking animation is now DISABLED.');
+        return back()->with('success', $message);
     }
 }
 

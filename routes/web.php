@@ -313,10 +313,9 @@ Route::middleware(['auth'])->group(function () {
             // Financial Performance Permissions Setting
             Route::post('settings/financial-performance-permissions', [SettingController::class, 'updateFinancialPerformancePermissions'])->name('settings.updateFinancialPerformancePermissions');
 
-            // Seasonal Theme (Halloween) Settings
-            Route::post('settings/halloween-theme', [SettingController::class, 'updateHalloweenTheme'])->name('settings.halloween.update');
-            Route::post('settings/halloween-theme/toggle', [SettingController::class, 'toggleHalloweenTheme'])->name('settings.halloween.toggle');
-            Route::post('settings/halloween-ghost/toggle', [SettingController::class, 'toggleHalloweenGhost'])->name('settings.halloween.toggle-ghost');
+            // Seasonal Theme (Halloween / Christmas) Settings
+            Route::post('settings/seasonal-theme', [SettingController::class, 'updateSeasonalTheme'])->name('settings.seasonal-theme.update');
+            Route::post('settings/seasonal-theme/toggle-feature', [SettingController::class, 'toggleSeasonalSubFeature'])->name('settings.seasonal-theme.toggle-feature');
         });
 
         // Financial Performance Dashboard (Access controlled dynamically by IT Admin settings)

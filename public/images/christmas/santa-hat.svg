@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" fill="none">
+  <defs>
+    <!-- Velvet Red Cone Gradient -->
+    <linearGradient id="santaRedCone" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#ff3344" />
+      <stop offset="30%" stop-color="#d90429" />
+      <stop offset="70%" stop-color="#b3001e" />
+      <stop offset="100%" stop-color="#730010" />
+    </linearGradient>
+
+    <!-- Velvet Red Fold Gradient -->
+    <linearGradient id="santaFoldGrad" x1="0%" y1="0%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#a00018" />
+      <stop offset="100%" stop-color="#55000a" />
+    </linearGradient>
+
+    <!-- Fluffy White Brim Gradient -->
+    <linearGradient id="brimShade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="70%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+
+    <!-- Pom-pom Gradient -->
+    <radialGradient id="pompomGrad" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#f1f5f9" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </radialGradient>
+
+    <!-- Soft Drop Shadow Filter -->
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <g filter="url(#softShadow)">
+    <!-- Underside Brim Ambient Shadow (ensures high contrast against white containers) -->
+    <ellipse cx="48" cy="74" rx="36" ry="7" fill="#000000" opacity="0.22" filter="blur(2px)" />
+
+    <!-- Main Red Cone Body -->
+    <!-- Curves up from the brim, arches over to the right and drapes down toward the pom-pom -->
+    <path d="M 18 70 
+             C 16 48, 28 22, 48 10 
+             C 62 2, 78 8, 88 18 
+             C 98 28, 104 42, 101 54 
+             C 96 50, 84 44, 76 45 
+             C 66 46, 56 56, 52 64 
+             C 48 68, 38 70, 18 70 Z" 
+          fill="url(#santaRedCone)" />
+
+    <!-- Crease / Fold Shadow along the underside of the drape -->
+    <path d="M 68 28 
+             C 78 34, 88 40, 100 52 
+             C 94 48, 82 45, 74 46 
+             C 65 48, 56 57, 52 64 
+             C 58 54, 64 42, 68 28 Z" 
+          fill="url(#santaFoldGrad)" opacity="0.75" />
+
+    <!-- Soft Velvet Highlight Curve along top ridge -->
+    <path d="M 28 52 C 32 30, 48 16, 62 12 C 72 9, 82 14, 90 22" 
+          stroke="#ff8594" stroke-width="2.5" stroke-linecap="round" opacity="0.5" />
+
+    <!-- Fluffy White Brim -->
+    <!-- Base pill with subtle 3D border -->
+    <rect x="12" y="63" width="70" height="17" rx="8.5" fill="url(#brimShade)" stroke="#94a3b8" stroke-width="0.8" />
+
+    <!-- Fluffy Cloud Puffs on Brim for rich texture -->
+    <circle cx="18" cy="71.5" r="7.5" fill="url(#brimShade)" stroke="#cbd5e1" stroke-width="0.5" />
+    <circle cx="28" cy="70.5" r="8" fill="#ffffff" />
+    <circle cx="39" cy="72" r="8.5" fill="url(#brimShade)" stroke="#cbd5e1" stroke-width="0.5" />
+    <circle cx="50" cy="70" r="8.5" fill="#ffffff" />
+    <circle cx="61" cy="72" r="8" fill="url(#brimShade)" stroke="#cbd5e1" stroke-width="0.5" />
+    <circle cx="72" cy="71" r="8" fill="#ffffff" />
+    <circle cx="78" cy="72" r="7" fill="url(#brimShade)" stroke="#cbd5e1" stroke-width="0.5" />
+
+    <!-- Fluffy White Pom-Pom at tip of draped cone -->
+    <!-- Soft shadow under pompom -->
+    <circle cx="99" cy="59" r="10.5" fill="#000000" opacity="0.15" filter="blur(1.5px)" />
+    <!-- Main pompom ball -->
+    <circle cx="98" cy="57" r="10" fill="url(#pompomGrad)" stroke="#94a3b8" stroke-width="0.7" />
+    <!-- Texture puffs on pompom -->
+    <circle cx="95" cy="54" r="5" fill="#ffffff" />
+    <circle cx="102" cy="55" r="4.5" fill="#ffffff" opacity="0.9" />
+    <circle cx="97" cy="61" r="4.5" fill="#f1f5f9" />
+    <circle cx="93" cy="58" r="4" fill="#ffffff" />
+  </g>
+</svg>
