@@ -504,17 +504,7 @@ class EstimateController extends Controller
         }
 
         // Generate Invoice Number (YYMMM_LDSL_XXXXX)
-        $prefix = strtoupper(now()->format('yM')) . '_LDSL_';
-        $latestInvoice = \App\Models\Invoice::where('invoice_number', 'LIKE', '%_LDSL_%')
-                        ->orderBy('id', 'desc')
-                        ->first();
-
-        $sequence = 1;
-        if ($latestInvoice && preg_match('/_LDSL_(\d+)$/', $latestInvoice->invoice_number, $matches)) {
-            $sequence = intval($matches[1]) + 1;
-        }
-        
-        $newInvoiceNumber = $prefix . str_pad($sequence, 5, '0', STR_PAD_LEFT);
+        $newInvoiceNumber = \App\Models\Invoice::nextLdslInvoiceNumber();
 
         // Create Invoice
         $invoiceData = [
