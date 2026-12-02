@@ -85,8 +85,12 @@ class ReportController extends Controller
             }
 
             if ($customerName) {
-                $query->whereHas('customer', function ($q) use ($customerName) {
-                    $q->where('name', 'LIKE', "%{$customerName}%");
+                $query->where(function ($cq) use ($customerName) {
+                    $cq->whereHas('customer', function ($q) use ($customerName) {
+                        $q->where('name', 'LIKE', "%{$customerName}%");
+                    })->orWhereHas('estimates.customer', function ($q) use ($customerName) {
+                        $q->where('name', 'LIKE', "%{$customerName}%");
+                    });
                 });
             }
 
@@ -349,7 +353,7 @@ class ReportController extends Controller
 
         // Use Deals as the primary source for the Detailed Report to ensure all matching counts are visible
         $detailedData = (clone $dealQuery)
-            ->with(['owner', 'customer', 'estimates.items', 'estimates.thirdPartyCosts', 'estimates.invoices.items'])
+            ->with(['owner', 'customer', 'estimates.customer', 'estimates.items', 'estimates.thirdPartyCosts', 'estimates.invoices.items'])
             ->latest()
             ->paginate(25);
 
@@ -656,6 +660,20 @@ class ReportController extends Controller
                 }
             }
 
+            if ($customerName) {
+                $dealQuery->where(function ($cq) use ($customerName) {
+                    $cq->whereHas('customer', function ($q) use ($customerName) {
+                        $q->where('name', 'LIKE', "%{$customerName}%");
+                    })->orWhereHas('estimates.customer', function ($q) use ($customerName) {
+                        $q->where('name', 'LIKE', "%{$customerName}%");
+                    });
+                });
+            }
+
+            if ($stageFilter) {
+                $dealQuery->where('stage', $stageFilter);
+            }
+
             if ($reportType === 'pending') {
                 $dealQuery->whereNotIn('stage', ['Closed Won', 'Rejected']);
             } elseif ($reportType === 'complete') {
@@ -665,7 +683,7 @@ class ReportController extends Controller
                     ->where('close_date', '>=', now()->toDateString());
             }
 
-            $data = $dealQuery->with(['owner', 'customer', 'estimates.items', 'estimates.thirdPartyCosts', 'estimates.invoices.items'])->get();
+            $data = $dealQuery->with(['owner', 'customer', 'estimates.customer', 'estimates.items', 'estimates.thirdPartyCosts', 'estimates.invoices.items'])->get();
 
             $data->each(function($deal) use ($request, $user, $isRestricted) {
                 $this->calculateDealSplits($deal, $request, $user, $isRestricted);
@@ -719,19 +737,19 @@ class ReportController extends Controller
                 'client' => [
                     'header' => 'Client Name',
                     'value' => function($deal, $estimate, $invoice, $item, $advanceStatus, $balanceDue) {
-                        return $deal->customer->name ?? 'N/A';
+                        return $estimate->customer->name ?? $deal->customer->name ?? 'N/A';
                     }
                 ],
                 'tin' => [
                     'header' => 'TIN',
                     'value' => function($deal, $estimate, $invoice, $item, $advanceStatus, $balanceDue) {
-                        return $deal->customer->customer_tax_number ?? 'N/A';
+                        return $estimate->customer->customer_tax_number ?? $deal->customer->customer_tax_number ?? 'N/A';
                     }
                 ],
                 'currency' => [
                     'header' => 'Currency',
                     'value' => function($deal, $estimate, $invoice, $item, $advanceStatus, $balanceDue) {
-                        return $deal->currency ?? 'LKR';
+                        return $estimate->currency ?? $deal->currency ?? 'LKR';
                     }
                 ],
                 'brand' => [
@@ -1133,7 +1151,7 @@ class ReportController extends Controller
                 fclose($file);
             };
         } else {
-            $query = Deal::with('customer', 'owner', 'estimates.items', 'estimates.thirdPartyCosts');
+            $query = Deal::with('customer', 'owner', 'estimates.customer', 'estimates.items', 'estimates.thirdPartyCosts');
 
             if ($scope !== 'all') {
                 if ($startDate && $endDate) {
@@ -1145,8 +1163,12 @@ class ReportController extends Controller
                 }
 
                 if ($customerName) {
-                    $query->whereHas('customer', function ($q) use ($customerName) {
-                        $q->where('name', 'LIKE', "%{$customerName}%");
+                    $query->where(function ($cq) use ($customerName) {
+                        $cq->whereHas('customer', function ($q) use ($customerName) {
+                            $q->where('name', 'LIKE', "%{$customerName}%");
+                        })->orWhereHas('estimates.customer', function ($q) use ($customerName) {
+                            $q->where('name', 'LIKE', "%{$customerName}%");
+                        });
                     });
                 }
 
@@ -1220,13 +1242,18 @@ class ReportController extends Controller
                 $file = fopen('php://output', 'w');
                 fputcsv($file, $headers);
                 foreach ($data as $deal) {
+                    $duplicatedEstimate = $deal->estimates->firstWhere('is_duplicated', true);
+                    $resolvedCustomer = ($duplicatedEstimate && $duplicatedEstimate->customer)
+                        ? $duplicatedEstimate->customer
+                        : $deal->customer;
+
                     fputcsv($file, [
                         $deal->id,
                         $deal->job_number ?? 'N/A',
                         $deal->title ?? 'N/A',
-                        $deal->customer->name ?? $deal->customer_name ?? 'N/A',
-                        $deal->customer->email ?? $deal->customer_email ?? 'N/A',
-                        $deal->customer->phone ?? $deal->customer_phone ?? 'N/A',
+                        $resolvedCustomer->name ?? $deal->customer_name ?? 'N/A',
+                        $resolvedCustomer->email ?? $deal->customer_email ?? 'N/A',
+                        $resolvedCustomer->phone ?? $deal->customer_phone ?? 'N/A',
                         $deal->owner->name ?? 'N/A',
                         $deal->currency ?? 'LKR',
                         $deal->revenue ?? 0,

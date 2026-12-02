@@ -111,7 +111,7 @@ class DashboardController extends Controller
 
         // 2. Base Query context
         $query = Deal::with(['owner', 'customer', 'estimates' => function($q) {
-            $q->with(['items', 'thirdPartyCosts'])->whereIn('status', ['Approved', 'Accepted', 'Ready to Invoice', 'Invoiced']);
+            $q->with(['customer', 'items', 'thirdPartyCosts'])->whereIn('status', ['Approved', 'Accepted', 'Ready to Invoice', 'Invoiced']);
         }]);
 
         // Role-based filtering
@@ -612,7 +612,7 @@ class DashboardController extends Controller
         $salesDepts = ['AM', 'BD'];
 
         $query = Deal::with(['owner', 'customer', 'estimates' => function($q) {
-            $q->with(['items', 'thirdPartyCosts'])->whereIn('status', ['Approved', 'Accepted', 'Ready to Invoice', 'Invoiced']);
+            $q->with(['customer', 'items', 'thirdPartyCosts'])->whereIn('status', ['Approved', 'Accepted', 'Ready to Invoice', 'Invoiced']);
         }]);
         
         // Role-based filtering
@@ -757,7 +757,7 @@ class DashboardController extends Controller
                         fputcsv($file, [
                             $deal->close_date ? date('Y-m-d', strtotime($deal->close_date)) : 'N/A',
                             $deal->title,
-                            $deal->customer->name ?? 'N/A',
+                            $est->customer->name ?? $deal->customer->name ?? 'N/A',
                             $deal->owner->name ?? 'N/A',
                             $brand,
                             $deal->stage,

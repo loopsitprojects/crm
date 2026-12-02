@@ -307,20 +307,7 @@ class EstimateController extends Controller
             }
 
             // Sync with Deal if exists
-            if ($estimate->deal_id) {
-                $deal = \App\Models\Deal::find($estimate->deal_id);
-                if ($deal) {
-                    // Pre-tax total (excluding VAT and SSCL)
-                    $preTaxTotal = $estimate->items->sum(function($item) {
-                        return (float)$item->amount;
-                    });
-                    
-                    $deal->update([
-                        'revenue' => $preTaxTotal,
-                        'contribution' => $preTaxTotal - $thirdPartyTotal
-                    ]);
-                }
-            }
+            $this->syncDealWithEstimate($estimate, (float) $thirdPartyTotal, $request->filled('senior_manager'));
 
             $this->syncProformaInvoice($estimate);
 
@@ -920,20 +907,12 @@ class EstimateController extends Controller
         }
 
         // Sync with Deal if exists
-        if ($estimate->deal_id) {
-            $deal = \App\Models\Deal::find($estimate->deal_id);
-            if ($deal) {
-                // Pre-tax total (excluding VAT and SSCL)
-                $preTaxTotal = $estimate->items->sum(function($item) {
-                    return (float)$item->amount;
-                });
-                
-                $deal->update([
-                    'revenue' => $preTaxTotal,
-                    'contribution' => $preTaxTotal - $thirdPartyTotal
-                ]);
-            }
-        }
+        $this->syncDealWithEstimate(
+            $estimate,
+            (float) $thirdPartyTotal,
+            $request->filled('senior_manager') || $estimate->is_duplicated,
+            $oldAttributes['heading'] ?? null
+        );
 
         $this->syncProformaInvoice($estimate);
         $this->syncTaxInvoices($estimate);
@@ -1000,6 +979,56 @@ class EstimateController extends Controller
     }
 
     /**
+     * Synchronize the linked Deal with the estimate's totals, customer, currency, and duplicated heading.
+     */
+    private function syncDealWithEstimate(Estimate $estimate, float $thirdPartyTotal, bool $syncSeniorManager = false, ?string $previousHeading = null): void
+    {
+        if (!$estimate->deal_id) {
+            return;
+        }
+
+        $deal = \App\Models\Deal::find($estimate->deal_id);
+        if (!$deal) {
+            return;
+        }
+
+        $estimate->load('items');
+
+        // Pre-tax total (excluding VAT and SSCL)
+        $preTaxTotal = $estimate->items->sum(function ($item) {
+            return (float) $item->amount;
+        });
+
+        $dealUpdateData = [
+            'revenue' => $preTaxTotal,
+            'contribution' => $preTaxTotal - $thirdPartyTotal,
+            'customer_id' => $estimate->customer_id,
+            'currency' => $estimate->currency ?? $deal->currency,
+        ];
+
+        $customer = $estimate->customer_id ? \App\Models\Customer::find($estimate->customer_id) : null;
+        if ($customer) {
+            $dealUpdateData['customer_name'] = $customer->name;
+            $dealUpdateData['customer_email'] = $customer->email;
+            $dealUpdateData['customer_phone'] = $customer->phone;
+        }
+
+        if ($syncSeniorManager) {
+            $dealUpdateData['senior_manager'] = $estimate->senior_manager;
+        }
+
+        if ($estimate->is_duplicated && !empty(trim((string) $estimate->heading))) {
+            $newHeading = trim((string) $estimate->heading);
+            $oldHeading = trim((string) ($previousHeading ?? ''));
+            if ($oldHeading !== $newHeading || str_ends_with((string) $deal->title, '(Duplicated)') && $deal->title !== ($newHeading . ' (Duplicated)')) {
+                $dealUpdateData['title'] = $newHeading;
+            }
+        }
+
+        $deal->update($dealUpdateData);
+    }
+
+    /**
      * Synchronize the proforma invoice status based on Estimate settings.
      */
     private function syncProformaInvoice(Estimate $estimate)
@@ -1012,6 +1041,7 @@ class EstimateController extends Controller
                 $existingProforma->items()->delete();
                 $invoice = $existingProforma;
                 $proformaUpdateData = [
+                    'customer_id' => $estimate->customer_id,
                     'total_amount' => $estimate->total_amount,
                     'date' => $existingProforma->date ?: ($estimate->date ?? now()),
                     // 'due_date' => now()->addDays(30),

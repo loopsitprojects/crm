@@ -156,9 +156,9 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" data-col="est_no">{{ $estimate->reference_number ?? 'N/A' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-mono" data-col="job_no">{{ $deal->job_number ?? 'N/A' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600" data-col="month_combined">{{ ($invoice && isset($invoice->date) && $invoice->date !== 'N/A') ? date('M Y', strtotime($invoice->date)) : ($deal->close_date ? date('M Y', strtotime($deal->close_date)) : 'N/A') }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium" data-col="client">{{ $deal->customer->name ?? 'N/A' }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600" data-col="tin">{{ $deal->customer->customer_tax_number ?? 'N/A' }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-700" data-col="currency">{{ $deal->currency ?? 'LKR' }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium" data-col="client">{{ $estimate->customer->name ?? $deal->customer->name ?? 'N/A' }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600" data-col="tin">{{ $estimate->customer->customer_tax_number ?? $deal->customer->customer_tax_number ?? 'N/A' }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-700" data-col="currency">{{ $estimate->currency ?? $deal->currency ?? 'LKR' }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600" data-col="brand">{{ $estimate->brand_name ?? 'N/A' }}</td>
                         <td class="px-6 py-4 text-sm text-gray-600" data-col="description">{{ $item->description ?? $deal->title }}</td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900" data-col="amount">{{ number_format($item->amount ?? $deal->revenue ?? 0, 2) }}</td>
