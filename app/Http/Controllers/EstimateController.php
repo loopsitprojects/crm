@@ -400,6 +400,10 @@ class EstimateController extends Controller
             'status' => "required|in:$allowedStatuses"
         ]);
 
+        if ($request->status === 'invoiced' && !$user->isITAdmin()) {
+            return back()->with('error', 'Only IT Admin can manually set an estimate status to Invoiced.');
+        }
+
         // Reversion Protection: it cannot be reverted to earlier stages from 'Ready to Invoice' or 'Invoiced'
         $reversionRestricted = ['ready_to_invoice', 'invoiced', 'accepted'];
         $earlierStages = ['draft', 'approved'];

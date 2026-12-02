@@ -169,7 +169,7 @@
                                                 <option value="approved" {{ $estimate->status == 'approved' ? 'selected' : '' }}>Approved</option>
                                                 <option value="rejected" {{ $estimate->status == 'rejected' ? 'selected' : '' }}>Rejected</option>
                                                 <option value="ready_to_invoice" {{ $estimate->status == 'ready_to_invoice' ? 'selected' : '' }}>Ready to Invoice</option>
-                                                @if(auth()->user()->hasRole('Super Admin'))
+                                                @if(auth()->user()->isITAdmin())
                                                     <option value="invoiced" {{ $estimate->status == 'invoiced' ? 'selected' : '' }}>Invoiced</option>
                                                 @endif
                                             @endif
