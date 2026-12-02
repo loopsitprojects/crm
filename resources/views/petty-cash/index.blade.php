@@ -160,27 +160,27 @@
     <div class="bg-white rounded-xl shadow-sm p-4 space-y-3.5 border border-gray-100">
         <!-- Request Type Filter -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                 <span class="text-xs font-bold uppercase tracking-wider text-gray-400 mr-1 flex items-center gap-1.5">
                     <i class="fas fa-layer-group text-brand-purple text-xs"></i> Request Type:
                 </span>
-                <div class="inline-flex bg-gray-100/80 p-1 rounded-xl gap-1">
+                <div class="flex max-w-full overflow-x-auto bg-gray-100/80 p-1 rounded-xl gap-1">
                     <a href="{{ route('petty-cash.index', array_filter(['scope' => $scope, 'status' => request('status') !== 'all' ? request('status') : null, 'type' => 'all'])) }}"
-                       class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
+                       class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                         <i class="fas fa-list-ul text-[10px]"></i> All Requests
                         <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-full {{ ($type ?? 'all') === 'all' ? 'bg-gray-100 text-gray-700' : 'bg-gray-200/80 text-gray-600' }}">
                             {{ $totalCount ?? 0 }}
                         </span>
                     </a>
                     <a href="{{ route('petty-cash.index', array_filter(['scope' => $scope, 'status' => request('status') !== 'all' ? request('status') : null, 'type' => 'petty_cash'])) }}"
-                       class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'petty_cash' ? 'bg-brand-pink text-white shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
+                       class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'petty_cash' ? 'bg-brand-pink text-white shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                         <i class="fas fa-receipt text-[10px]"></i> Petty Cash
                         <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-full {{ ($type ?? 'all') === 'petty_cash' ? 'bg-white/25 text-white' : 'bg-gray-200/80 text-gray-600' }}">
                             {{ $pettyCashCount ?? 0 }}
                         </span>
                     </a>
                     <a href="{{ route('petty-cash.index', array_filter(['scope' => $scope, 'status' => request('status') !== 'all' ? request('status') : null, 'type' => 'iou'])) }}"
-                       class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'iou' ? 'bg-amber-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
+                       class="shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 {{ ($type ?? 'all') === 'iou' ? 'bg-amber-600 text-white shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                         <i class="fas fa-hand-holding-usd text-[10px]"></i> IOU Requests
                         <span class="ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-full {{ ($type ?? 'all') === 'iou' ? 'bg-white/25 text-white' : 'bg-gray-200/80 text-gray-600' }}">
                             {{ $iouCount ?? 0 }}

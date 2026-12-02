@@ -44,22 +44,22 @@
         </div>
 
         <!-- TABS -->
-        <div class="bg-gray-50 px-6 py-2 border-b border-gray-200 flex space-x-4">
+        <div class="bg-gray-50 px-3 sm:px-6 py-2 border-b border-gray-200 flex gap-2 sm:gap-4 overflow-x-auto whitespace-nowrap">
             <a href="{{ route('invoices.ready') }}"
-                class="px-3 py-1 rounded-md {{ request()->routeIs('invoices.ready') ? 'bg-green-100 text-green-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Ready
+                class="shrink-0 whitespace-nowrap px-3 py-1 rounded-md {{ request()->routeIs('invoices.ready') ? 'bg-green-100 text-green-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Ready
                 to Invoice</a>
             <a href="{{ route('invoices.index') }}"
-                class="px-3 py-1 rounded-md {{ request()->routeIs('invoices.index') ? 'bg-blue-100 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Invoices</a>
+                class="shrink-0 whitespace-nowrap px-3 py-1 rounded-md {{ request()->routeIs('invoices.index') ? 'bg-blue-100 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Invoices</a>
             @if(auth()->user()->hasRole('Super Admin'))
                 <a href="{{ route('invoices.proforma') }}"
-                    class="px-3 py-1 rounded-md {{ request()->routeIs('invoices.proforma') ? 'bg-purple-100 text-purple-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Proforma
+                    class="shrink-0 whitespace-nowrap px-3 py-1 rounded-md {{ request()->routeIs('invoices.proforma') ? 'bg-purple-100 text-purple-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Proforma
                     Invoices</a>
             @endif
             <a href="{{ route('invoices.invoiced') }}"
-                class="px-3 py-1 rounded-md {{ request()->routeIs('invoices.invoiced') ? 'bg-indigo-100 text-indigo-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Invoiced
+                class="shrink-0 whitespace-nowrap px-3 py-1 rounded-md {{ request()->routeIs('invoices.invoiced') ? 'bg-indigo-100 text-indigo-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Invoiced
                 Estimates</a>
             <a href="{{ route('invoices.rejected') }}"
-                class="px-3 py-1 rounded-md {{ request()->routeIs('invoices.rejected') ? 'bg-red-100 text-red-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Rejected
+                class="shrink-0 whitespace-nowrap px-3 py-1 rounded-md {{ request()->routeIs('invoices.rejected') ? 'bg-red-100 text-red-700 font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">Rejected
                 Invoices</a>
         </div>
 

@@ -103,7 +103,7 @@
                         <div class="p-6 space-y-4">
                             <!-- Customer Select -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Customer <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Customer <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9 customer-tom-select">
                                     <select name="customer_id" id="customer_id_select" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -117,7 +117,7 @@
 
                             <!-- Brand Name -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Brand Name <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Brand Name <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9 brand-name-tom-select">
                                     <select name="brand_name" id="brand_name_select" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -158,7 +158,7 @@
 
                             <!-- Attention To -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Attention To <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Attention To <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9">
                                     <input type="text" name="attention_to" value="{{ old('attention_to', $dealAttention) }}" placeholder="E.g. Mr. John Doe" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -167,7 +167,7 @@
 
                             <!-- Designation -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Designation</label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Designation</label>
                                 <div class="col-span-12 sm:col-span-9">
                                     <input type="text" name="designation" value="{{ old('designation', $dealDesignation) }}" placeholder="E.g. Senior Manager"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -176,7 +176,7 @@
 
                             <!-- Address Group -->
                             <div class="grid grid-cols-12 gap-4 items-start">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600 pt-2">Address</label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600 pt-2">Address</label>
                                 <div class="col-span-12 sm:col-span-9 space-y-2">
                                     <input type="text" name="address_line_1" value="{{ old('address_line_1', $dealAddr1) }}" placeholder="Address Line 1"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">

@@ -76,34 +76,31 @@
 </style>
 @endpush
 
-@section('header')
-    <div class="flex justify-between items-center no-print">
-        <span>Invoice Details</span>
-        <div>
-            <a href="{{ route('invoices.index') }}" class="bg-brand-blue text-white px-4 py-2 rounded-md hover:bg-brand-purple text-sm mr-2 inline-flex items-center">
-                <i class="fas fa-arrow-left mr-1.5"></i> Back
-            </a>
-            <button id="download-btn" onclick="downloadPDF()" class="bg-slate-700 text-white px-4 py-2 rounded-md hover:bg-slate-800 text-sm mr-2 inline-flex items-center">
-                <i class="fas fa-download mr-1.5"></i> Download as PDF
-            </button>
-            <form action="{{ route('invoices.duplicate', $invoice) }}" method="POST" class="inline">
-                @csrf
-                <button type="submit" class="bg-brand-purple text-white px-4 py-2 rounded-md hover:bg-brand-pink text-sm inline-flex items-center">
-                    <i class="fas fa-copy mr-1.5"></i> Duplicate to Estimate
-                </button>
-            </form>
-            @if(auth()->user()->isITAdmin())
-                <button type="button"
-                    onclick="openRevertInvoiceModal('{{ route('invoices.revert', $invoice) }}', '{{ $invoice->invoice_number }}', '{{ $invoice->estimate ? $invoice->estimate->reference_number : '' }}')"
-                    class="bg-amber-600 text-white px-4 py-2 rounded-md hover:bg-amber-700 text-sm ml-2 inline-flex items-center shadow-sm">
-                    <i class="fas fa-undo mr-1.5"></i> Revert Invoice
-                </button>
-            @endif
-        </div>
-    </div>
-@endsection
+@section('header', 'Invoice Details')
 
 @section('content')
+    <!-- Action Bar: kept out of the shared header (which clips to one line) so buttons can wrap on small screens -->
+    <div class="no-print mb-4 flex flex-wrap items-center justify-end gap-2">
+        <a href="{{ route('invoices.index') }}" class="bg-brand-blue text-white px-4 py-2 rounded-md hover:bg-brand-purple text-sm inline-flex items-center">
+            <i class="fas fa-arrow-left mr-1.5"></i> Back
+        </a>
+        <button id="download-btn" onclick="downloadPDF()" class="bg-slate-700 text-white px-4 py-2 rounded-md hover:bg-slate-800 text-sm inline-flex items-center">
+            <i class="fas fa-download mr-1.5"></i> Download as PDF
+        </button>
+        <form action="{{ route('invoices.duplicate', $invoice) }}" method="POST" class="inline">
+            @csrf
+            <button type="submit" class="bg-brand-purple text-white px-4 py-2 rounded-md hover:bg-brand-pink text-sm inline-flex items-center">
+                <i class="fas fa-copy mr-1.5"></i> Duplicate to Estimate
+            </button>
+        </form>
+        @if(auth()->user()->isITAdmin())
+            <button type="button"
+                onclick="openRevertInvoiceModal('{{ route('invoices.revert', $invoice) }}', '{{ $invoice->invoice_number }}', '{{ $invoice->estimate ? $invoice->estimate->reference_number : '' }}')"
+                class="bg-amber-600 text-white px-4 py-2 rounded-md hover:bg-amber-700 text-sm inline-flex items-center shadow-sm">
+                <i class="fas fa-undo mr-1.5"></i> Revert Invoice
+            </button>
+        @endif
+    </div>
 
     <!-- Horizontal scroll wrapper so the fixed-layout document scrolls on narrow screens instead of squishing -->
     <div class="overflow-x-auto print:overflow-visible">
@@ -348,7 +345,7 @@
         .bg-white { background-color: #fff !important; }
 
         @media screen {
-            body { background: #f3f4f6; padding: 20px 0; }
+            body { background: #f3f4f6; }
             #invoice-container, .a4-page { 
                 box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
                 margin-bottom: 30px;

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Invoice System</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
@@ -85,6 +85,26 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
+        }
+
+        /* Phone & installed-app (PWA) layout safety:
+           - 100dvh tracks the visible area in mobile Safari (100vh hides the bottom behind the toolbar)
+           - safe-area insets keep content clear of the iPhone notch/status bar and home indicator */
+        .app-shell { height: 100vh; height: 100dvh; }
+        header.app-header {
+            height: calc(4rem + env(safe-area-inset-top, 0px));
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+        main.app-main { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+        @media (min-width: 640px) {
+            header.app-header { height: calc(5rem + env(safe-area-inset-top, 0px)); }
+            main.app-main { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+        }
+        aside.app-drawer {
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
         }
 
         @if($isHalloween)
@@ -276,7 +296,7 @@
 
 <body class="{{ ($isHalloween && $isStaffUser) ? 'bg-[#f4effa]' : (($isChristmas && $isStaffUser) ? 'bg-[#f0f9f4]' : 'bg-gray-100') }} text-gray-800" x-data="{ mobileSidebarOpen: false }">
 
-    <div class="flex h-screen overflow-hidden">
+    <div class="app-shell flex h-screen overflow-hidden">
         <!-- Desktop Sidebar -->
         @unless(View::hasSection('no_sidebar'))
         <aside class="w-64 {{ $isHalloween ? 'bg-[#12081d]' : 'bg-dark' }} text-white flex-shrink-0 hidden md:flex flex-col relative overflow-hidden">
@@ -439,7 +459,7 @@
              x-transition:leave="transition-opacity ease-linear duration-200"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-sm md:hidden" 
+             class="fixed inset-0 z-[60] bg-gray-900/60 backdrop-blur-sm md:hidden" 
              @click="mobileSidebarOpen = false" 
              style="display: none;"></div>
 
@@ -450,7 +470,7 @@
                x-transition:leave="transition ease-in-out duration-300 transform"
                x-transition:leave-start="translate-x-0"
                x-transition:leave-end="-translate-x-full"
-               class="fixed inset-y-0 left-0 z-50 w-72 {{ $isHalloween ? 'bg-[#12081d]' : 'bg-dark' }} text-white flex flex-col md:hidden shadow-2xl relative overflow-hidden"
+               class="app-drawer fixed inset-y-0 left-0 z-[70] w-72 {{ $isHalloween ? 'bg-[#12081d]' : 'bg-dark' }} text-white flex flex-col md:hidden shadow-2xl overflow-hidden"
                style="display: none;">
 
             @if($isHalloween)
@@ -613,7 +633,7 @@
         <!-- Main Content -->
         <div class="flex-1 flex flex-col overflow-hidden">
             <!-- Header -->
-            <header class="{{ $isHalloween ? 'bg-[#150727] border-b border-orange-500/30' : 'bg-white border-b border-gray-200' }} shadow-sm relative z-40 h-16 sm:h-20 flex-shrink-0 flex items-center overflow-hidden"
+            <header class="{{ $isHalloween ? 'bg-[#150727] border-b border-orange-500/30' : 'bg-white border-b border-gray-200' }} shadow-sm app-header relative z-40 h-16 sm:h-20 flex-shrink-0 flex items-center overflow-hidden"
                 @if($isHalloween)
                     style="background: linear-gradient(90deg, rgba(21, 7, 39, 0.94) 0%, rgba(38, 11, 62, 0.88) 50%, rgba(21, 7, 39, 0.94) 100%), url('{{ asset('images/halloween/header-banner.jpg') }}') left center / cover no-repeat;"
                 @endif>
@@ -742,7 +762,7 @@
             </header>
 
             <!-- Page Content -->
-            <main class="flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#0c0316] text-gray-100' : (($isChristmas && $isStaffUser) ? 'bg-[#0a1f14] text-gray-100' : 'bg-gray-100 text-gray-800') }} p-4 sm:p-6">
+            <main class="app-main flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#0c0316] text-gray-100' : (($isChristmas && $isStaffUser) ? 'bg-[#0a1f14] text-gray-100' : 'bg-gray-100 text-gray-800') }} p-4 sm:p-6">
                 @if(session('success'))
                     <div class="mb-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-r-xl shadow-xs flex items-center justify-between" role="alert">
                         <div class="flex items-center space-x-3">

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Login - Invoice System</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
@@ -18,6 +18,22 @@
     <link rel="apple-touch-icon" href="{{ asset('images/pwa-icon-192.png') }}">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            pink: '{{ \App\Models\Setting::get("brand_pink", "#ff0878") }}',
+                            purple: '{{ \App\Models\Setting::get("brand_purple", "#8035ca") }}',
+                            blue: '{{ \App\Models\Setting::get("brand_blue", "#0057be") }}',
+                            teal: '{{ \App\Models\Setting::get("brand_teal", "#2fc9c3") }}',
+                        },
+                    }
+                }
+            }
+        }
+    </script>
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
@@ -34,6 +50,10 @@
 
     <style>
         body { font-family: 'Inter', sans-serif; }
+        body.auth-safe {
+            padding-top: max(1rem, env(safe-area-inset-top, 0px));
+            padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+        }
         .font-creepster { font-family: 'Creepster', cursive; }
         .font-festive { font-family: 'Mountains of Christmas', cursive; }
         @keyframes floatBat {
@@ -74,7 +94,7 @@
     </style>
 </head>
 
-<body class="min-h-screen min-h-[100dvh] flex items-center justify-center p-4 sm:p-6 bg-fixed relative overflow-x-hidden"
+<body class="auth-safe min-h-screen min-h-[100dvh] flex items-center justify-center p-4 sm:p-6 bg-fixed relative overflow-x-hidden"
     @if($isHalloween)
         style="background: url('{{ asset('images/halloween/login-bg.jpg') }}') center center / cover no-repeat fixed, linear-gradient(135deg, #12061f 0%, #1a0828 50%, #0d0416 100%);"
     @elseif($isChristmas)

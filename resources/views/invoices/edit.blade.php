@@ -34,35 +34,34 @@
     </style>
 @endpush
 
-@section('header')
-    <div class="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-200">
-        <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
-            <i class="fas fa-edit text-brand-pink"></i> 
-            Edit Invoice
-            <span class="text-gray-400 text-sm font-normal ml-2">#{{ $invoice->invoice_number }}</span>
-            @if(auth()->check() && auth()->user()->canEditInvoiceNumber())
-                <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-100 text-brand-purple">
-                    <i class="fas fa-pen mr-1 text-[10px]"></i> Number Editable
-                </span>
-            @endif
-        </h2>
-        <div class="flex items-center gap-3">
-            @if(auth()->check() && auth()->user()->isITAdmin())
-                <button type="button"
-                    onclick="openRevertInvoiceModal('{{ route('invoices.revert', $invoice) }}', '{{ $invoice->invoice_number }}', '{{ $invoice->estimate ? $invoice->estimate->reference_number : '' }}')"
-                    class="px-3 py-1.5 bg-amber-600 text-white rounded-md hover:bg-amber-700 text-xs font-semibold inline-flex items-center shadow-sm">
-                    <i class="fas fa-undo mr-1.5"></i> Revert Invoice
-                </button>
-            @endif
-            <a href="{{ route('invoices.index') }}" class="text-sm text-gray-500 hover:text-gray-700 transition-colors">
-                Cancel
-            </a>
-        </div>
-    </div>
-@endsection
+@section('header', 'Edit Invoice')
 
 @section('content')
-    <div class="max-w-7xl mx-auto my-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto my-4 sm:my-8 px-0 sm:px-6 lg:px-8">
+        <!-- Page toolbar: kept out of the shared header so it can wrap on small screens -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <i class="fas fa-edit text-brand-pink"></i>
+                <span class="text-sm font-semibold text-gray-500 break-all">#{{ $invoice->invoice_number }}</span>
+                @if(auth()->check() && auth()->user()->canEditInvoiceNumber())
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-100 text-brand-purple">
+                        <i class="fas fa-pen mr-1 text-[10px]"></i> Number Editable
+                    </span>
+                @endif
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                @if(auth()->check() && auth()->user()->isITAdmin())
+                    <button type="button"
+                        onclick="openRevertInvoiceModal('{{ route('invoices.revert', $invoice) }}', '{{ $invoice->invoice_number }}', '{{ $invoice->estimate ? $invoice->estimate->reference_number : '' }}')"
+                        class="px-3 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-xs font-semibold inline-flex items-center shadow-sm">
+                        <i class="fas fa-undo mr-1.5"></i> Revert Invoice
+                    </button>
+                @endif
+                <a href="{{ route('invoices.index') }}" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg shadow-sm text-sm font-medium transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </div>
         <form id="estimate-form" action="{{ route('invoices.update', $invoice->id) }}" method="POST" enctype="multipart/form-data" novalidate>
             @csrf
             @method('PUT')
@@ -110,7 +109,7 @@
                         <div class="p-6 space-y-4">
                             <!-- Customer Select -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Customer <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Customer <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9 customer-tom-select">
                                     <select name="customer_id" id="customer_id_select" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -124,7 +123,7 @@
 
                             <!-- Brand Name -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Brand Name <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Brand Name <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9 brand-name-tom-select">
                                     <select name="brand_name" id="brand_name_select" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -176,7 +175,7 @@
 
                             <!-- Attention To -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Attention To <span class="text-red-500">*</span></label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Attention To <span class="text-red-500">*</span></label>
                                 <div class="col-span-12 sm:col-span-9">
                                     <input type="text" name="attention_to" value="{{ old('attention_to', $estimate->attention_to) }}" placeholder="E.g. Mr. John Doe" required data-required="true"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -185,7 +184,7 @@
 
                             <!-- Designation -->
                             <div class="grid grid-cols-12 gap-4 items-center">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600">Designation</label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600">Designation</label>
                                 <div class="col-span-12 sm:col-span-9">
                                     <input type="text" name="designation" value="{{ old('designation', $estimate->designation) }}" placeholder="E.g. Senior Manager"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
@@ -194,7 +193,7 @@
 
                             <!-- Address Group -->
                             <div class="grid grid-cols-12 gap-4 items-start">
-                                <label class="col-span-12 sm:col-span-3 text-right text-sm font-medium text-gray-600 pt-2">Address</label>
+                                <label class="col-span-12 sm:col-span-3 text-left sm:text-right text-sm font-medium text-gray-600 pt-2">Address</label>
                                 <div class="col-span-12 sm:col-span-9 space-y-2">
                                     <input type="text" name="address_line_1" value="{{ old('address_line_1', $estimate->address_line_1) }}" placeholder="Address Line 1"
                                         class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue sm:text-sm shadow-sm py-2">
