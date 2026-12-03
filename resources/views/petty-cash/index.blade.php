@@ -1720,6 +1720,22 @@
                 <p><strong>Reference:</strong> <span id="editRefDisplay" class="font-mono font-bold">-</span></p>
             </div>
 
+            @if(auth()->user()->isITAdmin())
+                <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="editReferenceNumber" class="block text-xs font-bold text-gray-800">
+                            <i class="fas fa-hashtag text-brand-purple mr-1"></i> Voucher / Reference Number
+                        </label>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-brand-purple/10 text-brand-purple border border-brand-purple/20">
+                            <i class="fas fa-shield-alt mr-1 text-[9px]"></i> IT Admin Only
+                        </span>
+                    </div>
+                    <input type="text" name="reference_number" id="editReferenceNumber"
+                        placeholder="Leave blank if pending, or enter e.g. PC-2026-0001 / IOU001"
+                        class="w-full rounded-lg border-gray-300 text-xs font-mono font-bold text-gray-900 focus:border-brand-purple focus:ring-brand-purple shadow-sm">
+                </div>
+            @endif
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">HOD Associated With *</label>
@@ -2936,6 +2952,9 @@
                     document.getElementById('editModalRef').innerHTML = `<i class="fas fa-edit text-amber-600 mr-2"></i> Edit Petty Cash Request: ${pc.reference_number || ('#' + pc.id + ' (Pending Voucher)')}`;
                     document.getElementById('editRequesterName').textContent = pc.user ? pc.user.name : 'Staff';
                     document.getElementById('editRefDisplay').textContent = pc.reference_number || ('#' + pc.id + ' (Pending Voucher)');
+
+                    const refInput = document.getElementById('editReferenceNumber');
+                    if (refInput) refInput.value = pc.reference_number || '';
 
                     const hodSelect = document.getElementById('editHodId');
                     if (hodSelect) hodSelect.value = pc.hod_id;

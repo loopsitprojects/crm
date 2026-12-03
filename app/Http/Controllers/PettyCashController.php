@@ -1093,7 +1093,7 @@ class PettyCashController extends Controller
 
         $isIou = $request->has('is_iou') ? $request->boolean('is_iou') : $pettyCash->is_iou;
 
-        $request->validate([
+        $validationRules = [
             'hod_id' => 'nullable|exists:users,id',
             'job_number' => 'nullable',
             'job_numbers' => 'nullable|array',
@@ -1113,7 +1113,18 @@ class PettyCashController extends Controller
             'proofs.*' => 'file|mimes:jpeg,png,jpg,pdf,doc,docx|max:10240',
             'delete_proofs' => 'nullable|array',
             'delete_proofs.*' => 'exists:petty_cash_proofs,id',
-        ]);
+        ];
+
+        if ($user->isITAdmin()) {
+            $validationRules['reference_number'] = [
+                'nullable',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::unique('petty_cash_requests', 'reference_number')->ignore($pettyCash->id),
+            ];
+        }
+
+        $request->validate($validationRules);
 
         $totalAmount = 0;
         foreach ($request->items as $item) {
@@ -1138,8 +1149,19 @@ class PettyCashController extends Controller
             'is_iou' => $isIou,
         ];
 
-        // Generate or transition voucher number based on target status
-        $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($request->status, $isIou));
+        $manualRefProvided = false;
+        if ($user->isITAdmin() && $request->has('reference_number')) {
+            $submittedRef = $request->filled('reference_number') ? trim((string) $request->input('reference_number')) : null;
+            if ($submittedRef !== $pettyCash->reference_number) {
+                $updateData['reference_number'] = $submittedRef;
+                $manualRefProvided = true;
+            }
+        }
+
+        // Generate or transition voucher number based on target status unless IT Admin explicitly changed it
+        if (!$manualRefProvided) {
+            $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($request->status, $isIou));
+        }
 
         if ($request->filled('created_at')) {
             $updateData['created_at'] = $request->created_at;

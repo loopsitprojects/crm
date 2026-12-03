@@ -268,6 +268,12 @@ class PettyCashVoucherNumberingTest extends TestCase
             'is_iou' => 1,
             'status' => 'pending_super_admin',
         ]);
+        $iou1Item = PettyCashItem::create([
+            'petty_cash_request_id' => $iou1->id,
+            'expense_category_id' => $this->category->id,
+            'amount' => 3000,
+            'description' => 'Field advance',
+        ]);
         $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $iou1), ['signature' => $dummySig]);
         $iou1->refresh();
         $this->assertEquals('iou_issued', $iou1->status);
@@ -277,7 +283,7 @@ class PettyCashVoucherNumberingTest extends TestCase
         $this->actingAs($this->staff)->post(route('petty-cash.settle', $iou1), [
             'items' => [
                 [
-                    'expense_category_id' => $this->category->id,
+                    'id' => $iou1Item->id,
                     'amount' => 2800,
                     'description' => 'Actual expense',
                 ],
@@ -354,5 +360,80 @@ class PettyCashVoucherNumberingTest extends TestCase
         $this->assertEquals('settled', $iou->status);
         $this->assertEquals("PC-{$year}-0001", $iou->reference_number);
         $this->assertEquals('IOU001', $iou->iou_number);
+    }
+
+    public function test_only_it_admin_sees_and_can_edit_petty_cash_reference_number(): void
+    {
+        $itAdmin = User::factory()->create([
+            'role' => 'IT Admin',
+            'email' => 'itadmin@loops.lk',
+        ]);
+        $management = User::factory()->create([
+            'role' => 'Management',
+            'email' => 'mgmt@loops.lk',
+        ]);
+
+        // IT Admin sees editable reference_number input in edit modal
+        $itPage = $this->actingAs($itAdmin)->get(route('petty-cash.index'));
+        $itPage->assertOk();
+        $itPage->assertSee('name="reference_number"', false);
+
+        // Finance Admin and Management do NOT see editable reference_number input
+        foreach ([$this->financeAdmin, $management] as $nonItUser) {
+            $page = $this->actingAs($nonItUser)->get(route('petty-cash.index'));
+            $page->assertOk();
+            $page->assertDontSee('name="reference_number"', false);
+        }
+
+        $pc1 = PettyCashRequest::create([
+            'reference_number' => 'PC-2026-0001',
+            'user_id' => $this->staff->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 1500,
+            'is_iou' => 0,
+            'status' => 'approved',
+        ]);
+
+        $pc2 = PettyCashRequest::create([
+            'reference_number' => 'PC-2026-0002',
+            'user_id' => $this->staff->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 2500,
+            'is_iou' => 0,
+            'status' => 'approved',
+        ]);
+
+        $basePayload = [
+            'status' => 'approved',
+            'is_iou' => 0,
+            'items' => [
+                [
+                    'expense_category_id' => $this->category->id,
+                    'amount' => 1500,
+                    'description' => 'Updated item',
+                ],
+            ],
+        ];
+
+        // Non-IT Admin attempting to spoof reference_number cannot change it
+        $this->actingAs($this->financeAdmin)->put(route('petty-cash.update', $pc1), array_merge($basePayload, [
+            'reference_number' => 'PC-2026-8888',
+        ]))->assertRedirect();
+        $this->assertEquals('PC-2026-0001', $pc1->fresh()->reference_number);
+
+        // Duplicate reference number fails validation for IT Admin
+        $dupResponse = $this->actingAs($itAdmin)->put(route('petty-cash.update', $pc1), array_merge($basePayload, [
+            'reference_number' => 'PC-2026-0002',
+        ]));
+        $dupResponse->assertSessionHasErrors('reference_number');
+        $this->assertEquals('PC-2026-0001', $pc1->fresh()->reference_number);
+
+        // IT Admin can update reference_number cleanly
+        $okResponse = $this->actingAs($itAdmin)->put(route('petty-cash.update', $pc1), array_merge($basePayload, [
+            'reference_number' => 'PC-2026-0099',
+        ]));
+        $okResponse->assertSessionHasNoErrors();
+        $okResponse->assertRedirect();
+        $this->assertEquals('PC-2026-0099', $pc1->fresh()->reference_number);
     }
 }
