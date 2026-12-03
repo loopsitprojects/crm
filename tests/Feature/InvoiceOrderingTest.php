@@ -139,4 +139,30 @@ class InvoiceOrderingTest extends TestCase
 
         $this->assertEquals('26NOV_LDSL_00386', Invoice::nextLdslInvoiceNumber('2026-11-30'));
     }
+
+    public function test_invoice_show_and_edit_display_date_of_supply_instead_of_date_of_delivery(): void
+    {
+        $invoice = Invoice::create([
+            'quotation_id' => $this->estimate->id,
+            'customer_id' => $this->customer->id,
+            'invoice_number' => '26NOV_LDSL_00386',
+            'date' => '2026-11-30',
+            'due_date' => '2026-12-30',
+            'date_of_delivery' => '2026-11-29',
+            'place_of_supply' => 'Colombo',
+            'total_amount' => 100000,
+            'status' => 'unpaid',
+            'is_proforma' => false,
+        ]);
+
+        $showResponse = $this->actingAs($this->superAdmin)->get(route('invoices.show', $invoice));
+        $showResponse->assertOk();
+        $showResponse->assertSee('Date of Supply:');
+        $showResponse->assertDontSee('Date of Delivery:');
+
+        $editResponse = $this->actingAs($this->superAdmin)->get(route('invoices.edit', $invoice));
+        $editResponse->assertOk();
+        $editResponse->assertSee('Date of Supply');
+        $editResponse->assertDontSee('Date of Delivery');
+    }
 }

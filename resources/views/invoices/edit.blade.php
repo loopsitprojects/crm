@@ -535,9 +535,9 @@
                                 </select>
                             </div>
 
-                            <!-- Date of Delivery -->
+                            <!-- Date of Supply -->
                             <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Date of Delivery</label>
+                                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Date of Supply</label>
                                 <input type="date" name="date_of_delivery" value="{{ old('date_of_delivery', $invoice->date_of_delivery ?? ($estimate->date_of_delivery ?? '')) }}"
                                     class="w-full rounded-md border-gray-300 focus:border-brand-blue focus:ring-brand-blue text-sm py-2">
                             </div>

@@ -1115,7 +1115,7 @@ class ReportController extends Controller
                 'ID', 'Invoice #', 'Date', 'Due Date', 'Customer Name', 'Linked Deal Title', 'Job Number', 
                 'Estimate Reference #', 'Brand Name', 'Currency', 'Total Amount', 'Status', 'Is Proforma', 
                 'Attention To', 'Designation', 'Heading', 'Advance Payment', 'Advance Received Amount', 
-                'Invoice Type', 'Senior Manager', 'Date of Delivery', 'Place of Supply', 'Created At'
+                'Invoice Type', 'Senior Manager', 'Date of Supply', 'Place of Supply', 'Created At'
             ];
 
             $callback = function () use ($data, $headers) {
