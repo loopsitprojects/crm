@@ -11,6 +11,7 @@ class PettyCashRequest extends Model
 
     protected $fillable = [
         'reference_number',
+        'iou_number',
         'user_id',
         'hod_id',
         'department',
@@ -190,7 +191,12 @@ class PettyCashRequest extends Model
     {
         $iouRefs = self::whereNotNull('reference_number')
             ->where('reference_number', 'LIKE', 'IOU%')
-            ->pluck('reference_number');
+            ->pluck('reference_number')
+            ->merge(
+                self::whereNotNull('iou_number')
+                    ->where('iou_number', 'LIKE', 'IOU%')
+                    ->pluck('iou_number')
+            );
 
         $max = 0;
         foreach ($iouRefs as $ref) {
@@ -238,6 +244,57 @@ class PettyCashRequest extends Model
     public static function generateVoucherNumber(bool $isIou = false): string
     {
         return $isIou ? self::generateIouVoucherNumber() : self::generateReferenceNumber();
+    }
+
+    /**
+     * Resolve voucher number attributes when a request reaches an issued, approved, or settled state.
+     * IOUs receive an IOUxxx number when issued and transition to the normal PC-YYYY-XXXX sequence only once settled.
+     */
+    public function voucherAttributesForStatus(string $targetStatus, ?bool $isIouOverride = null): array
+    {
+        $isIou = $isIouOverride ?? $this->isIOU();
+        $currentRef = (string) ($this->reference_number ?? '');
+
+        if ($targetStatus === 'settled') {
+            if (stripos($currentRef, 'PC-') === 0) {
+                return [];
+            }
+
+            $attrs = [
+                'reference_number' => self::generateReferenceNumber(),
+            ];
+
+            if (empty($this->iou_number) && preg_match('/^IOU\d+$/i', $currentRef)) {
+                $attrs['iou_number'] = $currentRef;
+            }
+
+            return $attrs;
+        }
+
+        if ($targetStatus === 'iou_issued' || ($targetStatus === 'approved' && $isIou)) {
+            if (empty($currentRef)) {
+                $iouRef = $this->iou_number ?: self::generateIouVoucherNumber();
+
+                return [
+                    'reference_number' => $iouRef,
+                    'iou_number' => $iouRef,
+                ];
+            }
+
+            if (empty($this->iou_number) && preg_match('/^IOU\d+$/i', $currentRef)) {
+                return ['iou_number' => $currentRef];
+            }
+
+            return [];
+        }
+
+        if ($targetStatus === 'approved' && empty($currentRef)) {
+            return [
+                'reference_number' => self::generateReferenceNumber(),
+            ];
+        }
+
+        return [];
     }
 
     /**

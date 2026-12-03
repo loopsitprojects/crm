@@ -239,4 +239,120 @@ class PettyCashVoucherNumberingTest extends TestCase
         $iou2->refresh();
         $this->assertEquals('IOU002', $iou2->reference_number);
     }
+
+    public function test_iou_gets_normal_petty_cash_sequence_only_once_settled(): void
+    {
+        $dummySig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        $year = date('Y');
+
+        // 1. Existing standard petty cash voucher PC-YYYY-0001
+        $pc1 = PettyCashRequest::create([
+            'reference_number' => null,
+            'user_id' => $this->staff->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 1000,
+            'is_iou' => 0,
+            'status' => 'pending_super_admin',
+        ]);
+        $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $pc1), ['signature' => $dummySig]);
+        $pc1->refresh();
+        $this->assertEquals("PC-{$year}-0001", $pc1->reference_number);
+
+        // 2. Approve IOU -> receives IOU001 (NOT PC-YYYY-XXXX yet)
+        $iou1 = PettyCashRequest::create([
+            'reference_number' => null,
+            'user_id' => $this->staff->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 3000,
+            'approved_amount' => 3000,
+            'is_iou' => 1,
+            'status' => 'pending_super_admin',
+        ]);
+        $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $iou1), ['signature' => $dummySig]);
+        $iou1->refresh();
+        $this->assertEquals('iou_issued', $iou1->status);
+        $this->assertEquals('IOU001', $iou1->reference_number);
+
+        // 3. Submit settlement -> still pending_settlement, keeps IOU001 (not settled yet)
+        $this->actingAs($this->staff)->post(route('petty-cash.settle', $iou1), [
+            'items' => [
+                [
+                    'expense_category_id' => $this->category->id,
+                    'amount' => 2800,
+                    'description' => 'Actual expense',
+                ],
+            ],
+        ]);
+        $iou1->refresh();
+        $this->assertEquals('pending_settlement', $iou1->status);
+        $this->assertEquals('IOU001', $iou1->reference_number);
+
+        // 4. Finance approves settlement -> status becomes settled AND gets normal petty cash sequence PC-YYYY-0002
+        $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $iou1), ['signature' => $dummySig]);
+        $iou1->refresh();
+        $this->assertEquals('settled', $iou1->status);
+        $this->assertEquals("PC-{$year}-0002", $iou1->reference_number);
+        $this->assertEquals('IOU001', $iou1->iou_number);
+
+        // 5. Subsequent IOU approval must NOT reuse IOU001 (gets IOU002), and subsequent PC gets PC-YYYY-0003
+        $staff2 = User::factory()->create(['role' => 'Staff']);
+        $iou2 = PettyCashRequest::create([
+            'reference_number' => null,
+            'user_id' => $staff2->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 2500,
+            'is_iou' => 1,
+            'status' => 'pending_super_admin',
+        ]);
+        $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $iou2), ['signature' => $dummySig]);
+        $iou2->refresh();
+        $this->assertEquals('IOU002', $iou2->reference_number);
+
+        $staff3 = User::factory()->create(['role' => 'Staff']);
+        $pc2 = PettyCashRequest::create([
+            'reference_number' => null,
+            'user_id' => $staff3->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 1500,
+            'is_iou' => 0,
+            'status' => 'pending_super_admin',
+        ]);
+        $this->actingAs($this->financeAdmin)->post(route('petty-cash.adminApprove', $pc2), ['signature' => $dummySig]);
+        $pc2->refresh();
+        $this->assertEquals("PC-{$year}-0003", $pc2->reference_number);
+    }
+
+    public function test_admin_updating_iou_to_settled_assigns_normal_petty_cash_number_sequence(): void
+    {
+        $year = date('Y');
+
+        $iou = PettyCashRequest::create([
+            'reference_number' => 'IOU001',
+            'iou_number' => 'IOU001',
+            'user_id' => $this->staff->id,
+            'hod_id' => $this->hod->id,
+            'total_amount' => 4000,
+            'approved_amount' => 4000,
+            'is_iou' => 1,
+            'status' => 'pending_settlement',
+        ]);
+
+        $response = $this->actingAs($this->financeAdmin)->put(route('petty-cash.update', $iou), [
+            'status' => 'settled',
+            'is_iou' => 1,
+            'items' => [
+                [
+                    'expense_category_id' => $this->category->id,
+                    'amount' => 4000,
+                    'description' => 'Settled expense',
+                ],
+            ],
+        ]);
+        $response->assertRedirect();
+
+        $iou->refresh();
+        $this->assertEquals('settled', $iou->status);
+        $this->assertEquals("PC-{$year}-0001", $iou->reference_number);
+        $this->assertEquals('IOU001', $iou->iou_number);
+    }
 }

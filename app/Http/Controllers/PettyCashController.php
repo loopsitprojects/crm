@@ -447,9 +447,7 @@ class PettyCashController extends Controller
                 $updateData['settlement_money_notes'] = $request->input('settlement_money_notes');
             }
 
-            if (empty($pettyCash->reference_number)) {
-                $updateData['reference_number'] = PettyCashRequest::generateVoucherNumber(true);
-            }
+            $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus('settled', true));
 
             $pettyCash->update($updateData);
             $pettyCash->refresh();
@@ -476,9 +474,7 @@ class PettyCashController extends Controller
         }
 
         // Generate voucher number only upon Finance Department approval
-        if (empty($pettyCash->reference_number)) {
-            $updateData['reference_number'] = PettyCashRequest::generateVoucherNumber($isIOU);
-        }
+        $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($newStatus, $isIOU));
 
         $pettyCash->update($updateData);
         $pettyCash->refresh();
@@ -1142,10 +1138,8 @@ class PettyCashController extends Controller
             'is_iou' => $isIou,
         ];
 
-        // Generate voucher number if transitioning to an approved state without a voucher number
-        if (in_array($request->status, ['approved', 'iou_issued', 'settled']) && empty($pettyCash->reference_number)) {
-            $updateData['reference_number'] = PettyCashRequest::generateVoucherNumber($isIou);
-        }
+        // Generate or transition voucher number based on target status
+        $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($request->status, $isIou));
 
         if ($request->filled('created_at')) {
             $updateData['created_at'] = $request->created_at;

@@ -282,6 +282,9 @@
                                     @endif
                                     @if($pc->reference_number)
                                         <span>{{ $pc->reference_number }}</span>
+                                        @if($pc->iou_number && $pc->iou_number !== $pc->reference_number)
+                                            <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200" title="Original IOU Number">{{ $pc->iou_number }}</span>
+                                        @endif
                                     @else
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200" title="Voucher number will be generated upon Finance approval">
                                             #{{ $pc->id }} · Pending
@@ -498,6 +501,11 @@
                                     <span class="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200/60 inline-block">
                                         {{ $pc->reference_number }}
                                     </span>
+                                    @if($pc->iou_number && $pc->iou_number !== $pc->reference_number)
+                                        <span class="font-mono text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 inline-block" title="Original IOU Number">
+                                            {{ $pc->iou_number }}
+                                        </span>
+                                    @endif
                                 @else
                                     <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 inline-block" title="Voucher number will be generated upon Finance approval">
                                         #{{ $pc->id }} · Pending

@@ -101,6 +101,9 @@
                     {{ $pettyCash->isIOU() ? 'IOU PETTY CASH VOUCHER' : 'PETTY CASH VOUCHER' }}
                 </span>
                 <h1 class="text-xl font-mono font-bold text-gray-800 mt-2">{{ $pettyCash->reference_number ?: ('Request #' . $pettyCash->id) }}</h1>
+                @if($pettyCash->iou_number && $pettyCash->iou_number !== $pettyCash->reference_number)
+                    <p class="text-[11px] font-mono font-semibold text-amber-700 mt-0.5">IOU Ref: {{ $pettyCash->iou_number }}</p>
+                @endif
                 <div class="mt-1">
                     @if($pettyCash->status === 'approved')
                         <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-green-100 text-green-800">STATUS: APPROVED</span>
