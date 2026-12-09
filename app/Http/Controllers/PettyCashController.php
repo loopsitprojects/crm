@@ -9,11 +9,13 @@ use App\Models\ExpenseCategory;
 use App\Models\User;
 use App\Models\Deal;
 use App\Notifications\PettyCashNotification;
+use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 
 class PettyCashController extends Controller
 {
+    use LogsActivity;
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -275,6 +277,15 @@ class PettyCashController extends Controller
             }
 
             \Illuminate\Support\Facades\DB::commit();
+
+            $typeLabel = $isIou ? 'IOU' : 'Petty Cash';
+            $this->logAction("Submitted {$typeLabel} request #{$pettyCash->id} (LKR " . number_format($totalAmount, 2) . ")", $pettyCash, [
+                'reference_number' => $pettyCash->reference_number ?: ('Request #' . $pettyCash->id),
+                'total_amount' => (float) $totalAmount,
+                'status' => $status,
+                'is_iou' => (bool) $isIou,
+                'items_count' => count($request->items ?? []),
+            ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\DB::rollBack();
             \Illuminate\Support\Facades\Log::error('Failed to submit petty cash request: ' . $e->getMessage());
@@ -348,8 +359,15 @@ class PettyCashController extends Controller
 
         // Check if approving an exceeded IOU settlement
         if ($pettyCash->status === 'pending_settlement_hod') {
+            $oldStatus = $pettyCash->status;
             $pettyCash->update([
                 'status' => 'pending_settlement',
+            ]);
+
+            $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+            $this->logAction("HOD approved exceeded IOU settlement {$refLabel}", $pettyCash, [
+                'reference_number' => $refLabel,
+                'changes' => ['status' => ['from' => $oldStatus, 'to' => 'pending_settlement']],
             ]);
 
             // Notify Staff & Super Admins upon HOD Approval of exceeded settlement
@@ -362,8 +380,15 @@ class PettyCashController extends Controller
             return redirect()->back()->with('success', 'Exceeded IOU settlement approved and forwarded to Finance for final approval.');
         }
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'pending_super_admin',
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("HOD approved petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'pending_super_admin']],
         ]);
 
         // 2. Notify Staff & Super Admins upon HOD Approval
@@ -389,9 +414,17 @@ class PettyCashController extends Controller
             'hod_rejection_note' => 'required|string',
         ]);
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'rejected_by_hod',
             'hod_rejection_note' => $request->hod_rejection_note,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("HOD rejected petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'reason' => $request->hod_rejection_note,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'rejected_by_hod']],
         ]);
 
         // 4a. Notify Requested User and Super Admins upon HOD Rejection
@@ -433,6 +466,8 @@ class PettyCashController extends Controller
         }
 
         if ($pettyCash->status === 'pending_settlement') {
+            $oldStatus = $pettyCash->status;
+            $oldRef = $pettyCash->reference_number;
             // Approval of IOU settlement
             $settledAt = $request->filled('settled_at') ? $request->input('settled_at') : now();
             $updateData = [
@@ -452,6 +487,16 @@ class PettyCashController extends Controller
             $pettyCash->update($updateData);
             $pettyCash->refresh();
 
+            $settlementChanges = ['status' => ['from' => $oldStatus, 'to' => 'settled']];
+            if ($oldRef !== $pettyCash->reference_number) {
+                $settlementChanges['reference_number'] = ['from' => $oldRef, 'to' => $pettyCash->reference_number];
+            }
+            $this->logAction("Finance approved IOU settlement {$pettyCash->reference_number}", $pettyCash, [
+                'reference_number' => $pettyCash->reference_number,
+                'iou_number' => $pettyCash->iou_number,
+                'changes' => $settlementChanges,
+            ]);
+
             if ($pettyCash->user) {
                 $pettyCash->user->notify(new PettyCashNotification($pettyCash, 'iou_settled', $user));
             }
@@ -460,6 +505,8 @@ class PettyCashController extends Controller
         }
 
         // Initial Super Admin approval (or money handed over for IOU)
+        $oldStatus = $pettyCash->status;
+        $oldRef = $pettyCash->reference_number;
         $newStatus = $isIOU ? 'iou_issued' : 'approved';
         $issuedAt = $request->filled('issued_at') ? $request->input('issued_at') : now();
 
@@ -478,6 +525,17 @@ class PettyCashController extends Controller
 
         $pettyCash->update($updateData);
         $pettyCash->refresh();
+
+        $approvalChanges = ['status' => ['from' => $oldStatus, 'to' => $newStatus]];
+        if ($oldRef !== $pettyCash->reference_number) {
+            $approvalChanges['reference_number'] = ['from' => $oldRef, 'to' => $pettyCash->reference_number];
+        }
+        $typeLabel = $isIOU ? 'IOU' : 'Petty Cash';
+        $this->logAction("Finance approved {$typeLabel} request {$pettyCash->reference_number}", $pettyCash, [
+            'reference_number' => $pettyCash->reference_number,
+            'changes' => $approvalChanges,
+            'total_amount' => (float) $pettyCash->total_amount,
+        ]);
 
         // 3. Notify Staff, Associated HOD, and Super Admins upon Super Admin Approval (with PDF Voucher)
         // 3. Notify Staff, Associated HOD, and Super Admins upon Super Admin Approval (with PDF Voucher)
@@ -547,9 +605,17 @@ class PettyCashController extends Controller
             'admin_rejection_note' => 'required|string',
         ]);
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'rejected_by_super_admin',
             'admin_rejection_note' => $request->admin_rejection_note,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Finance rejected petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'reason' => $request->admin_rejection_note,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'rejected_by_super_admin']],
         ]);
 
         // 4b. Notify Staff, Associated HOD, and Super Admins upon Super Admin Rejection
@@ -588,6 +654,10 @@ class PettyCashController extends Controller
             $updateData['extra_notes'] = $pettyCash->extra_notes ? ($pettyCash->extra_notes . $prefix . $request->hod_notes) : $request->hod_notes;
         }
 
+        $oldAttributes = $pettyCash->getAttributes();
+        $oldItems = $pettyCash->items()->with('category')->get();
+        $oldProofs = $pettyCash->proofs()->pluck('file_name')->toArray();
+
         $pettyCash->update($updateData);
 
         // Notify HOD
@@ -618,11 +688,18 @@ class PettyCashController extends Controller
             'management_notes' => 'nullable|string|max:2000',
         ]);
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'pending_management',
             'management_notes' => $request->management_notes,
             'sent_to_management_at' => now(),
             'sent_to_management_by' => $user->id,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Forwarded petty cash request {$refLabel} to Management", $pettyCash, [
+            'reference_number' => $refLabel,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'pending_management']],
         ]);
 
         // Dispatch notification and email to Management
@@ -672,11 +749,18 @@ class PettyCashController extends Controller
             $updateNotes = $updateNotes ? ($updateNotes . $prefix . $notesVal) : ($notesVal);
         }
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'pending_super_admin',
             'management_approved_at' => now(),
             'management_approved_by' => $user->id,
             'management_notes' => $updateNotes,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Management approved petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'pending_super_admin']],
         ]);
 
         // Email & in-app notification to Finance Admin (Super Admin)
@@ -710,9 +794,17 @@ class PettyCashController extends Controller
             'management_rejection_note' => 'required|string|max:2000',
         ]);
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'status' => 'rejected_by_management',
             'management_rejection_note' => $request->management_rejection_note,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Management rejected petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'reason' => $request->management_rejection_note,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => 'rejected_by_management']],
         ]);
 
         // Notify Staff
@@ -794,6 +886,8 @@ class PettyCashController extends Controller
         $needsHodApproval = $isExceeded && $hasEffectiveHod;
         $newStatus = $needsHodApproval ? 'pending_settlement_hod' : 'pending_settlement';
 
+        $oldStatus = $pettyCash->status;
+        $oldTotal = (float) $pettyCash->total_amount;
         $pettyCash->update([
             'status' => $newStatus,
             'approved_amount' => $approvedAmount,
@@ -803,6 +897,14 @@ class PettyCashController extends Controller
             'settlement_note' => $settledNote,
             'extra_notes' => $settledNote ?: $pettyCash->extra_notes,
             'settlement_money_notes' => $request->input('settlement_money_notes'),
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Submitted IOU settlement for {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'old_total' => $oldTotal,
+            'new_total' => (float) $pettyCash->total_amount,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => $newStatus]],
         ]);
 
         if ($isExceeded) {
@@ -921,6 +1023,7 @@ class PettyCashController extends Controller
 
         $jobNumberString = $this->parseJobNumbers($request);
 
+        $oldStatus = $pettyCash->status;
         $pettyCash->update([
             'hod_id' => $reappealHodId,
             'job_number' => $jobNumberString,
@@ -932,6 +1035,13 @@ class PettyCashController extends Controller
             'admin_rejection_note' => null,
             'management_rejection_note' => null,
             'reappeal_count' => $pettyCash->reappeal_count + 1,
+        ]);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Re-appealed petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'total_amount' => (float) $totalAmount,
+            'changes' => ['status' => ['from' => $oldStatus, 'to' => $newStatus]],
         ]);
 
         // Delete existing items and recreate
@@ -1089,7 +1199,7 @@ class PettyCashController extends Controller
         $isAdminEditor = $user->hasAdminPrivileges();
 
         if (!$pettyCash->canBeEditedBy($user)) {
-            $msg = 'Unauthorized action. You can only edit this request while it is pending your HOD approval, or with admin privileges.';
+            $msg = 'Unauthorized action. You can only edit this request while it is pending HOD approval, or with admin privileges.';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 403);
             }
@@ -1184,6 +1294,10 @@ class PettyCashController extends Controller
             }
         }
 
+        $oldAttributes = $pettyCash->getAttributes();
+        $oldItems = $pettyCash->items()->with('category')->get();
+        $oldProofs = $pettyCash->proofs()->pluck('file_name')->toArray();
+
         $pettyCash->update($updateData);
 
         // Recreate items
@@ -1217,6 +1331,47 @@ class PettyCashController extends Controller
                 $this->saveProofFile($file, $pettyCash->id);
             }
         }
+
+        $pettyCash->refresh();
+        $newAttributes = $pettyCash->getAttributes();
+        $newItems = $pettyCash->items()->with('category')->get();
+        $newProofs = $pettyCash->proofs()->pluck('file_name')->toArray();
+
+        $ignored = $isAdminEditor ? ['updated_at', 'id'] : ['updated_at', 'created_at', 'id'];
+        $diff = $this->buildAttributeDiff($oldAttributes, $newAttributes, $ignored);
+        if (isset($diff['changes']['hod_id'])) {
+            $oldHodName = User::find($diff['changes']['hod_id']['from'])?->name ?? $diff['changes']['hod_id']['from'];
+            $newHodName = User::find($diff['changes']['hod_id']['to'])?->name ?? $diff['changes']['hod_id']['to'];
+            $diff['changes']['hod_id'] = ['from' => $oldHodName, 'to' => $newHodName];
+        }
+        if ($oldProofs !== $newProofs) {
+            $diff['changes']['attachments'] = [
+                'from' => !empty($oldProofs) ? implode(', ', $oldProofs) : 'None',
+                'to' => !empty($newProofs) ? implode(', ', $newProofs) : 'None',
+            ];
+        }
+
+        $itemsDiff = $this->buildPettyCashItemsDiff($oldItems, $newItems);
+
+        $summaryParts = [];
+        if (!empty($diff['summary'])) {
+            $summaryParts[] = $diff['summary'];
+        }
+        if (!empty($itemsDiff['summary'])) {
+            $summaryParts[] = $itemsDiff['summary'];
+        }
+        $changeSummary = implode('; ', $summaryParts);
+
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction(
+            "Updated petty cash request {$refLabel}" . ($changeSummary ? " ({$changeSummary})" : ''),
+            $pettyCash,
+            array_filter([
+                'reference_number' => $refLabel,
+                'changes' => $diff['changes'] ?? [],
+                'items_diff' => ($itemsDiff['modified'] || $itemsDiff['added'] || $itemsDiff['removed']) ? $itemsDiff : null,
+            ], fn ($v) => $v !== null)
+        );
 
         $msg = 'Petty Cash request updated successfully.';
         if ($request->ajax() || $request->wantsJson()) {
@@ -1257,11 +1412,104 @@ class PettyCashController extends Controller
             }
         }
 
+        $refLabel = $pettyCash->reference_number ?: ('Request #' . $pettyCash->id);
+        $this->logAction("Deleted petty cash request {$refLabel}", $pettyCash, [
+            'reference_number' => $refLabel,
+            'total_amount' => $pettyCash->total_amount,
+            'status' => $pettyCash->status,
+            'items_count' => $pettyCash->items()->count(),
+        ]);
+
         $pettyCash->items()->delete();
         $pettyCash->proofs()->delete();
         $pettyCash->delete();
 
         return back()->with('success', 'Petty cash request deleted successfully.');
+    }
+
+    /**
+     * Build a structured item-level diff for Petty Cash request items compatible with activities/index view.
+     */
+    protected function buildPettyCashItemsDiff($oldItems, $newItems): array
+    {
+        $oldList = $oldItems->values();
+        $newList = $newItems->values();
+        $maxCount = max($oldList->count(), $newList->count());
+
+        $modified = [];
+        $added = [];
+        $removed = [];
+
+        for ($i = 0; $i < $maxCount; $i++) {
+            $oldItem = $oldList->get($i);
+            $newItem = $newList->get($i);
+
+            if ($oldItem && $newItem) {
+                $itemChanges = [];
+                if ((int) ($oldItem->expense_category_id ?? 0) !== (int) ($newItem->expense_category_id ?? 0)) {
+                    $itemChanges['category'] = [
+                        'from' => $oldItem->category?->name ?? 'None',
+                        'to' => $newItem->category?->name ?? 'None',
+                    ];
+                }
+                if (round((float) $oldItem->amount, 2) !== round((float) $newItem->amount, 2)) {
+                    $itemChanges['amount'] = [
+                        'from' => number_format((float) $oldItem->amount, 2),
+                        'to' => number_format((float) $newItem->amount, 2),
+                    ];
+                }
+                if ((string) ($oldItem->description ?? '') !== (string) ($newItem->description ?? '')) {
+                    $itemChanges['description'] = [
+                        'from' => $oldItem->description ?? '',
+                        'to' => $newItem->description ?? '',
+                    ];
+                }
+
+                if (!empty($itemChanges)) {
+                    $modified[] = [
+                        'item_number' => $i + 1,
+                        'description' => $newItem->description ?: ($newItem->category?->name ?? 'Item #' . ($i + 1)),
+                        'changes' => $itemChanges,
+                    ];
+                }
+            } elseif ($newItem) {
+                $added[] = [
+                    'item_number' => $i + 1,
+                    'description' => $newItem->description ?: ($newItem->category?->name ?? 'Item #' . ($i + 1)),
+                    'quantity' => 1,
+                    'unit_price' => number_format((float) $newItem->amount, 2),
+                    'amount' => number_format((float) $newItem->amount, 2),
+                    'department' => $newItem->category?->name,
+                ];
+            } elseif ($oldItem) {
+                $removed[] = [
+                    'item_number' => $i + 1,
+                    'description' => $oldItem->description ?: ($oldItem->category?->name ?? 'Item #' . ($i + 1)),
+                    'quantity' => 1,
+                    'unit_price' => number_format((float) $oldItem->amount, 2),
+                    'amount' => number_format((float) $oldItem->amount, 2),
+                    'department' => $oldItem->category?->name,
+                ];
+            }
+        }
+
+        $summaryParts = array_filter([
+            count($modified) ? count($modified) . ' item(s) modified' : null,
+            count($added) ? count($added) . ' item(s) added' : null,
+            count($removed) ? count($removed) . ' item(s) removed' : null,
+        ]);
+
+        return [
+            'summary' => implode(', ', $summaryParts),
+            'modified' => count($modified),
+            'added' => count($added),
+            'removed' => count($removed),
+            'details' => [
+                'modified' => $modified,
+                'added' => $added,
+                'removed' => $removed,
+            ],
+        ];
     }
 
     /**

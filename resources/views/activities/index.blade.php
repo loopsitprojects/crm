@@ -30,6 +30,7 @@
                         <option value="deal" {{ request('subject_type') === 'deal' ? 'selected' : '' }}>Deals</option>
                         <option value="user" {{ request('subject_type') === 'user' ? 'selected' : '' }}>Users</option>
                         <option value="customer" {{ request('subject_type') === 'customer' ? 'selected' : '' }}>Customers</option>
+                        <option value="petty_cash" {{ request('subject_type') === 'petty_cash' ? 'selected' : '' }}>Petty Cash</option>
                     </select>
                 </div>
 
@@ -394,11 +395,13 @@
                                                 'Deal' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                                 'User' => 'bg-orange-50 text-orange-700 border-orange-200',
                                                 'Customer' => 'bg-purple-50 text-purple-700 border-purple-200',
+                                                'PettyCashRequest' => 'bg-teal-50 text-teal-700 border-teal-200',
                                                 default => 'bg-gray-50 text-gray-700 border-gray-200',
                                             };
+                                            $baseLabel = $base === 'PettyCashRequest' ? 'Petty Cash' : $base;
                                         @endphp
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border {{ $badgeClass }}">
-                                            {{ $base }}
+                                            {{ $baseLabel }}
                                             @if($activity->subject_id)
                                                 <span class="ml-1 opacity-75">#{{ $activity->subject_id }}</span>
                                             @endif

@@ -32,6 +32,7 @@ class ActivityController extends Controller
                 'deal' => \App\Models\Deal::class,
                 'user' => \App\Models\User::class,
                 'customer' => \App\Models\Customer::class,
+                'petty_cash' => \App\Models\PettyCashRequest::class,
             ];
 
             if (isset($map[$type])) {

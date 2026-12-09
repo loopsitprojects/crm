@@ -384,21 +384,8 @@ class PettyCashRequest extends Model
     }
 
     /**
-     * Determine whether the given user is the HOD associated with this request.
-     */
-    public function isRelatedHod(User $user): bool
-    {
-        if ((int) $user->id === (int) $this->user_id) {
-            return false;
-        }
-
-        return ((int) $user->id === (int) $this->hod_id)
-            || ($this->user && (int) $this->user->supervisor_id === (int) $user->id);
-    }
-
-    /**
      * Determine whether the given user can edit this petty cash request.
-     * Admins/Management can always edit; the related HOD can edit only while pending HOD approval.
+     * Admins/Management can always edit; the requesting user can edit only until HOD approves (pending_hod).
      */
     public function canBeEditedBy(?User $user): bool
     {
@@ -410,6 +397,6 @@ class PettyCashRequest extends Model
             return true;
         }
 
-        return $this->status === 'pending_hod' && $this->isRelatedHod($user);
+        return $this->status === 'pending_hod' && (int) $user->id === (int) $this->user_id;
     }
 }
