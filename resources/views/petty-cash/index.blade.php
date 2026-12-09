@@ -443,11 +443,14 @@
                                         @endif
                                     @endif
 
-                                    @if(auth()->user()->hasAdminPrivileges())
+                                    @if($pc->canBeEditedBy(auth()->user()))
                                         <button onclick="openEditPettyCashModal({{ $pc->id }})"
                                             class="px-2.5 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-lg hover:bg-amber-700 transition-colors inline-flex items-center shadow-sm" title="Edit Request">
                                             <i class="fas fa-edit mr-1"></i> Edit
                                         </button>
+                                    @endif
+
+                                    @if(auth()->user()->hasAdminPrivileges())
                                         <form action="{{ route('petty-cash.destroy', $pc) }}" method="POST" class="inline-block" onsubmit="return confirmDeletePettyCash(event, this, '{{ $pc->reference_number ?: ('Request #' . $pc->id) }}');">
                                             @csrf
                                             @method('DELETE')
@@ -689,11 +692,14 @@
                             @endif
                         @endif
 
-                        @if(auth()->user()->hasAdminPrivileges())
+                        @if($pc->canBeEditedBy(auth()->user()))
                             <button onclick="openEditPettyCashModal({{ $pc->id }})"
                                 class="px-2.5 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-lg hover:bg-amber-700 transition-colors inline-flex items-center shadow-sm" title="Edit Request">
                                 <i class="fas fa-edit mr-1"></i> Edit
                             </button>
+                        @endif
+
+                        @if(auth()->user()->hasAdminPrivileges())
                             <form action="{{ route('petty-cash.destroy', $pc) }}" method="POST" class="inline-block" onsubmit="return confirmDeletePettyCash(event, this, '{{ $pc->reference_number ?: ('Request #' . $pc->id) }}');">
                                 @csrf
                                 @method('DELETE')
@@ -1736,7 +1742,8 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 {{ auth()->user()->hasAdminPrivileges() ? 'md:grid-cols-3' : '' }} gap-3">
+                @if(auth()->user()->hasAdminPrivileges())
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">HOD Associated With *</label>
                     <select name="hod_id" id="editHodId" required class="w-full rounded-lg border-gray-300 text-xs focus:border-amber-500 focus:ring-amber-500">
@@ -1745,6 +1752,7 @@
                         @endforeach
                     </select>
                 </div>
+                @endif
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Job Number(s)</label>
                     <select name="job_numbers[]" id="editJobNumber" multiple placeholder="-- Select Job Number(s) (Optional) --" class="w-full rounded-lg border-gray-300 text-xs focus:border-amber-500 focus:ring-amber-500">
@@ -1753,6 +1761,7 @@
                         @endforeach
                     </select>
                 </div>
+                @if(auth()->user()->hasAdminPrivileges())
                 <div>
                     <label class="block text-xs font-bold text-gray-700 mb-1">Status *</label>
                     <select name="status" id="editStatus" required class="w-full rounded-lg border-gray-300 text-xs font-semibold focus:border-amber-500 focus:ring-amber-500" onchange="toggleEditDateFields()">
@@ -1768,8 +1777,10 @@
                         <option value="rejected_by_super_admin">Rejected by Finance</option>
                     </select>
                 </div>
+                @endif
             </div>
 
+            @if(auth()->user()->hasAdminPrivileges())
             <!-- Date Fields -->
             <div class="flex flex-wrap items-start gap-4 sm:gap-6" id="editDateFieldsGrid">
                 <div id="editCreatedAtGroup" class="w-full sm:w-auto">
@@ -1791,6 +1802,7 @@
                     <input type="date" name="settled_at" id="editSettledAt" class="w-full sm:w-48 rounded-lg border-gray-300 text-xs focus:border-amber-500 focus:ring-amber-500 shadow-sm">
                 </div>
             </div>
+            @endif
 
             <!-- Line Items Section -->
             <div>
@@ -1810,10 +1822,12 @@
                 <textarea name="extra_notes" id="editExtraNotes" rows="2" placeholder="Optional extra notes, remarks, or justification..." class="w-full rounded-lg border-gray-300 text-xs focus:border-amber-500 focus:ring-amber-500"></textarea>
             </div>
 
+            @if(auth()->user()->hasAdminPrivileges())
             <div>
                 <label class="block text-xs font-bold text-gray-800 mb-1">Notes / Justification for Management</label>
                 <textarea name="management_notes" id="editManagementNotes" rows="2" placeholder="Optional notes or justification sent to Management..." class="w-full rounded-lg border-gray-300 text-xs focus:border-amber-500 focus:ring-amber-500"></textarea>
             </div>
+            @endif
 
             <!-- Proof Attachments Section -->
             <div>
@@ -2916,13 +2930,14 @@
         const div = document.createElement('div');
         div.className = 'grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-gray-50 p-2.5 rounded-lg border border-gray-200';
 
-        let catOptions = `<option value="">Select Category *</option>` + categoriesData.map(c => 
+        let isIou = window.currentEditIsIou || false;
+        let catOptions = `<option value="">${isIou ? 'Category (Optional for IOU)' : 'Select Category *'}</option>` + categoriesData.map(c => 
             `<option value="${c.id}" ${c.id == catId ? 'selected' : ''}>${c.name}</option>`
         ).join('');
 
         div.innerHTML = `
             <div class="md:col-span-4">
-                <select name="items[${editItemIndex}][expense_category_id]" required class="w-full rounded-md border-gray-300 text-xs focus:ring-amber-500" onchange="toggleEditDateFields()">
+                <select name="items[${editItemIndex}][expense_category_id]" ${isIou ? '' : 'required'} class="w-full rounded-md border-gray-300 text-xs focus:ring-amber-500" onchange="toggleEditDateFields()">
                     ${catOptions}
                 </select>
             </div>

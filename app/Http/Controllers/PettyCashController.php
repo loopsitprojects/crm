@@ -1086,9 +1086,14 @@ class PettyCashController extends Controller
     public function update(Request $request, PettyCashRequest $pettyCash)
     {
         $user = auth()->user();
+        $isAdminEditor = $user->hasAdminPrivileges();
 
-        if (!$user->hasAdminPrivileges()) {
-            return redirect()->back()->with('error', 'Unauthorized action. Only Finance Admin or Management can edit petty cash requests.');
+        if (!$pettyCash->canBeEditedBy($user)) {
+            $msg = 'Unauthorized action. You can only edit this request while it is pending your HOD approval, or with admin privileges.';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+            return redirect()->back()->with('error', $msg);
         }
 
         $isIou = $request->has('is_iou') ? $request->boolean('is_iou') : $pettyCash->is_iou;
@@ -1099,7 +1104,9 @@ class PettyCashController extends Controller
             'job_numbers' => 'nullable|array',
             'job_numbers.*' => 'nullable|string|max:100',
             'extra_notes' => 'nullable|string',
-            'status' => 'required|string|in:pending_hod,pending_super_admin,pending_management,approved,rejected_by_hod,rejected_by_super_admin,rejected_by_management,iou_issued,pending_settlement,pending_settlement_hod,settled',
+            'status' => $isAdminEditor
+                ? 'required|string|in:pending_hod,pending_super_admin,pending_management,approved,rejected_by_hod,rejected_by_super_admin,rejected_by_management,iou_issued,pending_settlement,pending_settlement_hod,settled'
+                : 'nullable|string',
             'management_notes' => 'nullable|string',
             'created_at' => 'nullable|date',
             'issued_at' => 'nullable|date',
@@ -1139,12 +1146,14 @@ class PettyCashController extends Controller
 
         $jobNumberString = $this->parseJobNumbers($request);
 
+        $targetStatus = $isAdminEditor ? $request->status : $pettyCash->status;
+
         $updateData = [
-            'hod_id' => $request->hod_id,
+            'hod_id' => $isAdminEditor ? $request->hod_id : $pettyCash->hod_id,
             'job_number' => $jobNumberString,
             'extra_notes' => $request->extra_notes,
-            'status' => $request->status,
-            'management_notes' => $request->management_notes,
+            'status' => $targetStatus,
+            'management_notes' => $isAdminEditor ? $request->management_notes : $pettyCash->management_notes,
             'total_amount' => $totalAmount,
             'is_iou' => $isIou,
         ];
@@ -1159,18 +1168,20 @@ class PettyCashController extends Controller
         }
 
         // Generate or transition voucher number based on target status unless IT Admin explicitly changed it
-        if (!$manualRefProvided) {
-            $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($request->status, $isIou));
+        if ($isAdminEditor && !$manualRefProvided) {
+            $updateData = array_merge($updateData, $pettyCash->voucherAttributesForStatus($targetStatus, $isIou));
         }
 
-        if ($request->filled('created_at')) {
-            $updateData['created_at'] = $request->created_at;
-        }
-        if ($request->has('issued_at')) {
-            $updateData['issued_at'] = $request->filled('issued_at') ? $request->issued_at : null;
-        }
-        if ($request->has('settled_at')) {
-            $updateData['settled_at'] = $request->filled('settled_at') ? $request->settled_at : null;
+        if ($isAdminEditor) {
+            if ($request->filled('created_at')) {
+                $updateData['created_at'] = $request->created_at;
+            }
+            if ($request->has('issued_at')) {
+                $updateData['issued_at'] = $request->filled('issued_at') ? $request->issued_at : null;
+            }
+            if ($request->has('settled_at')) {
+                $updateData['settled_at'] = $request->filled('settled_at') ? $request->settled_at : null;
+            }
         }
 
         $pettyCash->update($updateData);

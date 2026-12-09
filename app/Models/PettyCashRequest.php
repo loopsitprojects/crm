@@ -382,4 +382,34 @@ class PettyCashRequest extends Model
     {
         return (float)($this->approved_amount ?: $this->total_amount);
     }
+
+    /**
+     * Determine whether the given user is the HOD associated with this request.
+     */
+    public function isRelatedHod(User $user): bool
+    {
+        if ((int) $user->id === (int) $this->user_id) {
+            return false;
+        }
+
+        return ((int) $user->id === (int) $this->hod_id)
+            || ($this->user && (int) $this->user->supervisor_id === (int) $user->id);
+    }
+
+    /**
+     * Determine whether the given user can edit this petty cash request.
+     * Admins/Management can always edit; the related HOD can edit only while pending HOD approval.
+     */
+    public function canBeEditedBy(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->hasAdminPrivileges()) {
+            return true;
+        }
+
+        return $this->status === 'pending_hod' && $this->isRelatedHod($user);
+    }
 }
