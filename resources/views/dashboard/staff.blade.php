@@ -251,7 +251,15 @@
                 <tbody class="divide-y {{ $isHalloween ? 'divide-orange-500/10' : ($isChristmas ? 'divide-emerald-500/10' : 'divide-gray-100') }} text-sm">
                     @forelse($pettyCashes as $pc)
                         <tr class="{{ $isHalloween ? 'hover:bg-orange-500/10 text-gray-200' : ($isChristmas ? 'hover:bg-emerald-500/10 text-gray-200' : 'hover:bg-gray-50/50 text-gray-800') }} transition-colors whitespace-nowrap">
-                            <td class="py-3.5 px-6 font-mono font-bold {{ $isHalloween ? 'text-orange-300' : ($isChristmas ? 'text-emerald-300' : 'text-gray-900') }}">{{ $pc->reference_number }}</td>
+                            <td class="py-3.5 px-6 font-mono font-bold {{ $isHalloween ? 'text-orange-300' : ($isChristmas ? 'text-emerald-300' : 'text-gray-900') }}">
+                                @if($pc->reference_number)
+                                    {{ $pc->reference_number }}
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200" title="Voucher number will be generated upon Finance approval">
+                                        #{{ $pc->id }} · Pending
+                                    </span>
+                                @endif
+                            </td>
                             <td class="py-3.5 px-6 font-medium {{ ($isHalloween || $isChristmas) ? 'text-gray-200' : 'text-gray-800' }}">{{ $pc->associated_hod->name ?? ($pc->hod->name ?? 'Not Assigned') }}</td>
                             <td class="py-3.5 px-6">
                                 @if(count($pc->job_numbers))
@@ -374,9 +382,15 @@
                     <div class="flex items-center justify-between gap-2 pb-2.5 border-b {{ $isHalloween ? 'border-orange-500/20' : ($isChristmas ? 'border-emerald-500/20' : 'border-gray-100') }}">
                         <div>
                             <span class="text-[10px] font-bold uppercase tracking-wider {{ ($isHalloween || $isChristmas) ? 'text-gray-300' : 'text-gray-400' }} block mb-0.5">Ref Number</span>
-                            <span class="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200/60 inline-block">
-                                {{ $pc->reference_number }}
-                            </span>
+                            @if($pc->reference_number)
+                                <span class="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200/60 inline-block">
+                                    {{ $pc->reference_number }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                    #{{ $pc->id }} · Pending
+                                </span>
+                            @endif
                         </div>
                         <div>
                             @if($pc->status === 'pending_hod')
@@ -1282,7 +1296,7 @@
                 if (data.success) {
                     const pc = data.pettyCash;
                     document.getElementById('settleIouForm').action = `{{ route('petty-cash.index') }}/${id}/settle`;
-                    document.getElementById('settleIouModalRef').innerHTML = `<i class="fas fa-file-signature text-brand-purple mr-2"></i> Settle IOU Request: ${pc.reference_number}`;
+                    document.getElementById('settleIouModalRef').innerHTML = `<i class="fas fa-file-signature text-brand-purple mr-2"></i> Settle IOU Request: ${pc.reference_number || ('#' + pc.id + ' (Pending Voucher)')}`;
                     
                     const container = document.getElementById('settleItemsContainer');
                     container.innerHTML = '';
@@ -1360,7 +1374,7 @@
                 if (data.success) {
                     const pc = data.pettyCash;
                     const baseUrl = "{{ url('/') }}";
-                    document.getElementById('modalRef').innerHTML = `<i class="fas fa-info-circle text-brand-blue mr-2 text-base sm:text-lg"></i> Request: ${pc.reference_number}`;
+                    document.getElementById('modalRef').innerHTML = `<i class="fas fa-info-circle text-brand-blue mr-2 text-base sm:text-lg"></i> Request: ${pc.reference_number || ('#' + pc.id + ' (Pending Voucher)')}`;
                     
                     let itemsHtml = pc.items.map(item => `
                         <tr class="border-b border-gray-100 text-xs sm:text-sm">

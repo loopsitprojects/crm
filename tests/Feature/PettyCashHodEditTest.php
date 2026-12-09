@@ -97,11 +97,13 @@ class PettyCashHodEditTest extends TestCase
         $staffPage->assertDontSee('id="editStatus"', false);
         $staffPage->assertDontSee('title="Delete Request"', false);
 
-        // Requester also sees Edit button and edit modal on the Staff Dashboard
+        // Requester also sees Edit button, edit modal, and Pending reference label on the Staff Dashboard
         $staffDashboard = $this->actingAs($this->staff)->get(route('dashboard'));
         $staffDashboard->assertOk();
         $staffDashboard->assertSee("openEditPettyCashModal({$pettyCash->id})", false);
         $staffDashboard->assertSee('id="staffEditPettyCashForm"', false);
+        $staffDashboard->assertSee("#{$pettyCash->id} · Pending", false);
+        $staffDashboard->assertSee('(Pending Voucher)', false);
 
         // Requester can update items/notes/job_numbers while pending_hod (status/hod_id cannot be escalated)
         $response = $this->actingAs($this->staff)->put(route('petty-cash.update', $pettyCash), [
