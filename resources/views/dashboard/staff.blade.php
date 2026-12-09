@@ -324,6 +324,12 @@
                                     class="px-3 py-1.5 {{ $isHalloween ? 'bg-white/10 hover:bg-white/20 text-orange-200 border border-orange-500/30' : ($isChristmas ? 'bg-white/10 hover:bg-white/20 text-emerald-200 border border-emerald-500/30' : 'bg-gray-100 hover:bg-gray-200 text-gray-700') }} text-xs font-semibold rounded-lg transition-colors">
                                     Details
                                 </button>
+                                @if($pc->canBeEditedBy(auth()->user()))
+                                    <button onclick="openEditPettyCashModal({{ $pc->id }})"
+                                        class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center shadow-sm" title="Edit Request">
+                                        <i class="fas fa-edit mr-1"></i> Edit
+                                    </button>
+                                @endif
                                 @if($pc->status === 'iou_issued')
                                     <button onclick="openSettleIouModal({{ $pc->id }})"
                                         class="px-3 py-1.5 {{ $isHalloween ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md' : ($isChristmas ? 'bg-gradient-to-r from-emerald-600 to-red-600 hover:from-emerald-500 hover:to-red-500 text-white shadow-md' : 'bg-brand-purple hover:bg-brand-pink text-white') }} text-xs font-bold rounded-lg transition-colors inline-flex items-center shadow-sm">
@@ -463,6 +469,12 @@
                             class="px-3 py-1.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition-colors">
                             <i class="fas fa-eye mr-1"></i> Details
                         </button>
+                        @if($pc->canBeEditedBy(auth()->user()))
+                            <button onclick="openEditPettyCashModal({{ $pc->id }})"
+                                class="px-3 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-lg hover:bg-amber-700 transition-colors inline-flex items-center shadow-sm" title="Edit Request">
+                                <i class="fas fa-edit mr-1"></i> Edit
+                            </button>
+                        @endif
                         @if($pc->status === 'iou_issued')
                             <button onclick="openSettleIouModal({{ $pc->id }})"
                                 class="px-3 py-1.5 bg-brand-purple text-white text-xs font-bold rounded-lg hover:bg-brand-pink transition-colors inline-flex items-center shadow-sm">
@@ -927,6 +939,121 @@
                 <button type="submit" id="staffSettleIouSubmitBtn"
                     class="px-5 py-2 bg-gradient-to-r from-brand-purple to-brand-pink text-white text-xs font-bold rounded-lg hover:opacity-90 shadow-md flex items-center">
                     <i class="fas fa-paper-plane mr-1.5"></i> Submit Settlement Request
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Petty Cash Request Modal (Pending HOD only) -->
+<div id="editPettyCashModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden overflow-y-auto h-full w-full z-50 p-2 sm:p-4 md:p-6 flex items-center justify-center">
+    <div class="relative my-auto p-4 sm:p-6 border w-full max-w-3xl shadow-2xl rounded-xl sm:rounded-2xl bg-white text-gray-900 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center pb-3.5 border-b border-gray-200">
+            <h3 class="text-lg sm:text-xl font-bold text-gray-800 flex items-center" id="staffEditModalRef">
+                <i class="fas fa-edit text-amber-600 mr-2 text-base sm:text-lg"></i> Edit Petty Cash Request
+            </h3>
+            <button onclick="document.getElementById('editPettyCashModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 p-1">
+                <i class="fas fa-times text-lg sm:text-xl"></i>
+            </button>
+        </div>
+        <form id="staffEditPettyCashForm" action="" method="POST" enctype="multipart/form-data" class="mt-4 space-y-5 sm:space-y-6">
+            @csrf
+            @method('PUT')
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex flex-wrap justify-between items-center gap-2">
+                <p><strong>Requester:</strong> <span id="staffEditRequesterName">{{ $user->name }}</span></p>
+                <p><strong>Reference:</strong> <span id="staffEditRefDisplay" class="font-mono font-bold">-</span></p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">HOD Associated With</label>
+                    <div class="relative">
+                        <input type="text" id="staff_edit_hod_display" readonly value="{{ $hodName }}"
+                            class="w-full rounded-lg border-gray-300 bg-gray-50 text-gray-700 font-medium text-base sm:text-sm cursor-not-allowed focus:ring-0 focus:border-gray-300 pl-9 py-2.5">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i class="fas fa-user-shield text-sm"></i>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Job Number(s)</label>
+                    <select name="job_numbers[]" id="staff_edit_job_number" multiple placeholder="-- Select Job Number(s) (Optional) --" class="w-full rounded-lg border-gray-300 text-base sm:text-sm focus:border-amber-500 focus:ring-amber-500">
+                        @foreach($jobs as $jobNo => $display)
+                            <option value="{{ $jobNo }}">{{ $display }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-xs sm:text-sm font-bold text-gray-800">Expense Line Items *</label>
+                    <button type="button" id="staffEditBtnAddItem" onclick="addStaffEditItemRow()" class="text-xs bg-amber-600 text-white px-3 py-1.5 rounded-md hover:bg-amber-700 font-semibold">
+                        <i class="fas fa-plus mr-1"></i> Add Line
+                    </button>
+                </div>
+                <div id="staffEditExpenseItemsContainer" class="space-y-3">
+                    <!-- Dynamic Rows -->
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs sm:text-sm font-bold text-gray-800 mb-1">Extra Notes / Remarks</label>
+                <textarea name="extra_notes" id="staffEditExtraNotes" rows="2" placeholder="Optional extra notes or remarks..." class="w-full rounded-lg border-gray-300 text-base sm:text-xs focus:border-amber-500 focus:ring-amber-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs sm:text-sm font-bold text-gray-800 mb-1">Existing Proofs / Attachments</label>
+                <div id="staffEditExistingProofsContainer" class="space-y-1.5 mb-3 bg-gray-50 p-2.5 rounded-lg border border-gray-200">
+                    <p class="text-xs text-gray-400 italic">No existing proofs attached.</p>
+                </div>
+
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-xs sm:text-sm font-bold text-gray-800">Add Additional Proofs</label>
+                    <button type="button" onclick="addProofFileInput('staffEditProofContainer')" class="text-xs bg-gray-700 text-white px-3 py-1.5 rounded-md hover:bg-gray-800 transition-all flex items-center font-semibold">
+                        <i class="fas fa-plus mr-1"></i> Add File
+                    </button>
+                </div>
+                <div id="staffEditProofContainer" class="space-y-2">
+                    <div class="flex items-center gap-2">
+                        <input type="file" name="proofs[]" accept="image/*,.pdf,.doc,.docx" class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-gray-200 rounded-lg p-1">
+                        <button type="button" onclick="if(document.querySelectorAll('#staffEditProofContainer > div').length > 1) this.parentElement.remove()" class="text-red-500 hover:text-red-700 text-sm px-1 flex-shrink-0">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Progress Bar -->
+            <div id="staffEditPettyCash_progress" class="hidden bg-amber-50/90 border border-amber-200 rounded-xl p-3.5 shadow-sm transition-all duration-300">
+                <div class="flex items-center justify-between text-xs font-semibold text-gray-700 mb-1.5">
+                    <span class="flex items-center gap-1.5 text-amber-700" id="staffEditPettyCash_status">
+                        <i class="fas fa-spinner fa-spin text-amber-700"></i>
+                        <span>Uploading proofs & saving changes...</span>
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-gray-500 font-normal" id="staffEditPettyCash_size">0 MB / 0 MB</span>
+                        <span class="text-xs font-bold text-amber-800 px-2 py-0.5 bg-white rounded-full border border-amber-100 shadow-xs" id="staffEditPettyCash_percent">0%</span>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200/80 rounded-full h-2.5 overflow-hidden shadow-inner">
+                    <div id="staffEditPettyCash_bar" class="bg-gradient-to-r from-amber-500 via-brand-purple to-brand-pink h-2.5 rounded-full transition-all duration-150 ease-out" style="width: 0%"></div>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1">
+                    <i class="fas fa-lock text-gray-400 text-[10px]"></i>
+                    <span>Please do not close this window or navigate away until the upload is complete.</span>
+                </p>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-4 border-t border-gray-100">
+                <button type="button" onclick="document.getElementById('editPettyCashModal').classList.add('hidden')"
+                    class="px-4 py-2 bg-gray-200 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button type="submit" id="staffEditPettyCashSubmitBtn"
+                    class="px-5 py-2 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-700 shadow-md flex items-center">
+                    <i class="fas fa-save mr-1.5"></i> Save Changes
                 </button>
             </div>
         </form>
@@ -1416,6 +1543,126 @@
             });
     }
 
+    let staffEditItemIndex = 0;
+
+    function openEditPettyCashModal(id) {
+        fetch(`{{ route('petty-cash.index') }}/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const pc = data.pettyCash;
+                    window.currentStaffEditIsIou = !!pc.is_iou;
+                    document.getElementById('staffEditPettyCashForm').action = `{{ route('petty-cash.index') }}/${id}`;
+                    const refLabel = pc.reference_number || ('#' + pc.id + ' (Pending Voucher)');
+                    document.getElementById('staffEditModalRef').innerHTML = `<i class="fas fa-edit text-amber-600 mr-2 text-base sm:text-lg"></i> Edit Petty Cash Request: ${refLabel}`;
+                    document.getElementById('staffEditRequesterName').textContent = pc.user ? pc.user.name : '{{ addslashes($user->name) }}';
+                    document.getElementById('staffEditRefDisplay').textContent = refLabel;
+
+                    const hodObj = pc.hod || pc.associated_hod;
+                    const hodDisplayEl = document.getElementById('staff_edit_hod_display');
+                    if (hodDisplayEl) {
+                        hodDisplayEl.value = hodObj
+                            ? `${hodObj.name} (${hodObj.role}${hodObj.department ? ' - ' + hodObj.department : ''})`
+                            : '{{ addslashes($hodName) }}';
+                    }
+
+                    const jobSelect = document.getElementById('staff_edit_job_number');
+                    if (jobSelect) {
+                        const jobList = pc.job_number ? pc.job_number.split(',').map(s => s.trim()).filter(Boolean) : [];
+                        if (typeof staffEditJobTs !== 'undefined' && staffEditJobTs) {
+                            jobList.forEach(job => {
+                                if (!staffEditJobTs.options[job]) {
+                                    staffEditJobTs.addOption({ value: job, text: job });
+                                }
+                            });
+                            staffEditJobTs.setValue(jobList);
+                        } else {
+                            jobSelect.value = pc.job_number || '';
+                        }
+                    }
+
+                    const notesInput = document.getElementById('staffEditExtraNotes');
+                    if (notesInput) notesInput.value = pc.extra_notes || '';
+
+                    const container = document.getElementById('staffEditExpenseItemsContainer');
+                    container.innerHTML = '';
+                    staffEditItemIndex = 0;
+
+                    if (pc.items && pc.items.length > 0) {
+                        pc.items.forEach(item => {
+                            addStaffEditItemRow(item.expense_category_id, item.amount, item.description);
+                        });
+                    } else {
+                        addStaffEditItemRow();
+                    }
+
+                    const proofsContainer = document.getElementById('staffEditExistingProofsContainer');
+                    proofsContainer.innerHTML = '';
+                    if (pc.proofs && pc.proofs.length > 0) {
+                        pc.proofs.forEach(proof => {
+                            const div = document.createElement('div');
+                            div.className = 'flex items-center justify-between bg-white p-2 rounded border border-gray-200 text-xs';
+                            div.innerHTML = `
+                                <a href="${proof.url || '{{ url('/') }}/' + (proof.file_path || '')}" target="_blank" class="text-brand-blue hover:underline flex items-center gap-1.5 truncate">
+                                    <i class="fas fa-paperclip text-gray-400"></i> ${proof.file_name || 'Proof File'}
+                                </a>
+                                <label class="flex items-center gap-1 text-red-600 text-[11px] font-semibold cursor-pointer whitespace-nowrap ml-2">
+                                    <input type="checkbox" name="delete_proofs[]" value="${proof.id}" class="rounded text-red-600 focus:ring-red-500"> Delete
+                                </label>
+                            `;
+                            proofsContainer.appendChild(div);
+                        });
+                    } else {
+                        proofsContainer.innerHTML = '<p class="text-xs text-gray-400 italic">No existing proofs attached.</p>';
+                    }
+
+                    const newProofContainer = document.getElementById('staffEditProofContainer');
+                    newProofContainer.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <input type="file" name="proofs[]" accept="image/*,.pdf,.doc,.docx" class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 border border-gray-200 rounded-lg p-1">
+                            <button type="button" onclick="if(document.querySelectorAll('#staffEditProofContainer > div').length > 1) this.parentElement.remove()" class="text-red-500 hover:text-red-700 text-sm px-1 flex-shrink-0">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+
+                    document.getElementById('editPettyCashModal').classList.remove('hidden');
+                }
+            });
+    }
+
+    function addStaffEditItemRow(catId = '', amount = '', desc = '') {
+        const container = document.getElementById('staffEditExpenseItemsContainer');
+        const index = staffEditItemIndex++;
+        const isIou = window.currentStaffEditIsIou || false;
+
+        let catOptions = `<option value="">${isIou ? 'Category (Optional for IOU)' : 'Select Category *'}</option>` + categoriesData.map(c =>
+            `<option value="${c.id}" ${c.id == catId ? 'selected' : ''}>${c.name}</option>`
+        ).join('');
+
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-gray-50 p-3 rounded-lg border border-gray-200';
+        row.innerHTML = `
+            <div class="md:col-span-4">
+                <select name="items[${index}][expense_category_id]" ${isIou ? '' : 'required'} class="w-full rounded-md border-gray-300 text-base sm:text-xs focus:ring-amber-500">
+                    ${catOptions}
+                </select>
+            </div>
+            <div class="md:col-span-3">
+                <input type="number" step="0.01" min="0.01" name="items[${index}][amount]" value="${amount}" required placeholder="Amount *" class="w-full rounded-md border-gray-300 text-base sm:text-xs focus:ring-amber-500">
+            </div>
+            <div class="md:col-span-4">
+                <input type="text" name="items[${index}][description]" value="${desc || ''}" placeholder="Note / Details" class="w-full rounded-md border-gray-300 text-base sm:text-xs focus:ring-amber-500">
+            </div>
+            <div class="md:col-span-1 flex justify-end md:justify-center pt-1 md:pt-0">
+                <button type="button" onclick="if(document.querySelectorAll('#staffEditExpenseItemsContainer > div').length > 1) this.closest('.grid').remove()" class="text-red-500 hover:text-red-700 text-xs py-1 flex items-center gap-1 font-semibold">
+                    <i class="fas fa-trash"></i> <span class="md:hidden">Remove</span>
+                </button>
+            </div>
+        `;
+        container.appendChild(row);
+    }
+
     function addReappealItemRow(catId = '', amount = '', desc = '') {
         const container = document.getElementById('reappealItemsContainer');
         const index = container.children.length;
@@ -1675,7 +1922,7 @@
         });
     }
 
-    let staffCreateJobTs, reappealJobTs;
+    let staffCreateJobTs, reappealJobTs, staffEditJobTs;
     document.addEventListener('DOMContentLoaded', function() {
         const tsConfig = {
             plugins: ['remove_button'],
@@ -1691,8 +1938,12 @@
         if (document.getElementById('reappeal_job_number')) {
             reappealJobTs = new TomSelect('#reappeal_job_number', tsConfig);
         }
+        if (document.getElementById('staff_edit_job_number')) {
+            staffEditJobTs = new TomSelect('#staff_edit_job_number', tsConfig);
+        }
 
         setupPettyCashFormWithProgress('staffNewPettyCashForm', 'staffNewPettyCashSubmitBtn', 'staffNewPettyCash');
+        setupPettyCashFormWithProgress('staffEditPettyCashForm', 'staffEditPettyCashSubmitBtn', 'staffEditPettyCash');
         setupPettyCashFormWithProgress('settleIouForm', 'staffSettleIouSubmitBtn', 'staffSettleIou');
         setupPettyCashFormWithProgress('reappealForm', 'staffReappealSubmitBtn', 'staffReappeal');
     });
