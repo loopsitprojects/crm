@@ -54,7 +54,7 @@
 <div class="max-w-6xl xl:max-w-7xl mx-auto py-4 sm:py-8 px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
 
     <!-- Welcome Header Banner -->
-    <div class="{{ $isHalloween ? 'bg-gradient-to-r from-[#200833] via-[#45124b] to-[#8c2e0b] border-2 border-orange-500/40 shadow-[0_10px_35px_rgba(255,100,0,0.25)]' : ($isChristmas ? 'bg-gradient-to-r from-[#0b2e1f] via-[#1b5e3f] to-[#8c1e1e] border-2 border-emerald-500/40 shadow-[0_10px_35px_rgba(16,145,70,0.25)]' : 'bg-gradient-to-r from-brand-pink via-brand-purple to-brand-blue shadow-xl') }} rounded-2xl p-5 sm:p-7 lg:p-8 text-white relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-5 sm:gap-6">
+    <div class="{{ $isHalloween ? 'bg-gradient-to-r from-[#200833] via-[#45124b] to-[#7c2d12] shadow-xl' : ($isChristmas ? 'bg-gradient-to-r from-[#0b2e1f] via-[#15502f] to-[#1b5e3f] shadow-xl' : 'bg-gradient-to-r from-brand-pink via-brand-purple to-brand-blue shadow-xl') }} rounded-2xl p-5 sm:p-7 lg:p-8 text-white relative overflow-hidden flex flex-col md:flex-row justify-between items-center gap-5 sm:gap-6">
         @if($isHalloween)
             <div class="absolute -right-6 -bottom-6 opacity-25 pointer-events-none">
                 <img src="{{ asset('images/halloween/pumpkin.svg') }}" class="w-44 sm:w-56 h-auto" alt="pumpkin">
@@ -74,7 +74,7 @@
             <div class="relative flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 aspect-square">
                 <img src="https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&background={{ $isHalloween ? 'ea580c' : ($isChristmas ? '1b5e3f' : 'random') }}&color=ffffff&size=128"
                      alt="{{ $user->name }}"
-                     class="w-full h-full rounded-full border-4 {{ $isHalloween ? 'border-orange-400/80 shadow-[0_0_20px_rgba(255,120,0,0.6)]' : ($isChristmas ? 'border-emerald-400/80 shadow-[0_0_20px_rgba(16,145,70,0.6)]' : 'border-white/30 shadow-lg') }} object-cover aspect-square flex-shrink-0">
+                     class="w-full h-full rounded-full border-4 {{ $isHalloween ? 'border-orange-300/70 shadow-lg' : ($isChristmas ? 'border-white/40 shadow-lg' : 'border-white/30 shadow-lg') }} object-cover aspect-square flex-shrink-0">
                 @if($isHalloween)
                     <span class="absolute -bottom-1 -right-1 text-xl filter drop-shadow select-none pointer-events-none">🎃</span>
                 @elseif($isChristmas)
@@ -97,7 +97,7 @@
         <div class="relative z-10 flex flex-col items-stretch sm:items-end justify-center gap-2.5 flex-shrink-0 w-full sm:w-auto">
             @if($user->role === 'HR Admin')
                 <a href="{{ route('petty-cash.index', ['scope' => 'approvals']) }}"
-                    class="w-full sm:w-56 px-4 py-2.5 {{ $isHalloween ? 'bg-[#1b092b]/85 hover:bg-[#250d3b] text-orange-200 border-orange-500/40 shadow-md' : ($isChristmas ? 'bg-[#0d2a1d]/85 hover:bg-[#123524] text-emerald-200 border-emerald-500/40 shadow-md' : 'bg-white/20 hover:bg-white/30 text-white border-white/30 shadow-md') }} font-bold text-xs sm:text-sm rounded-xl border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                    class="w-full sm:w-56 px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white border-white/30 shadow-md font-bold text-xs sm:text-sm rounded-xl border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <i class="fas fa-check-double text-emerald-300 text-sm"></i>
                     <span>Team Approvals</span>
                     @if(!empty($teamPendingApprovalsCount) && $teamPendingApprovalsCount > 0)
@@ -107,14 +107,14 @@
                     @endif
                 </a>
                 <a href="{{ route('petty-cash.index', ['scope' => 'all_team']) }}"
-                    class="w-full sm:w-56 px-4 py-2.5 {{ $isHalloween ? 'bg-[#1b092b]/85 hover:bg-[#250d3b] text-orange-200 border-orange-500/40 shadow-md' : ($isChristmas ? 'bg-[#0d2a1d]/85 hover:bg-[#123524] text-emerald-200 border-emerald-500/40 shadow-md' : 'bg-white/20 hover:bg-white/30 text-white border-white/30 shadow-md') }} font-bold text-xs sm:text-sm rounded-xl border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                    class="w-full sm:w-56 px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white border-white/30 shadow-md font-bold text-xs sm:text-sm rounded-xl border transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap">
                     <i class="fas fa-users-cog text-cyan-200 text-sm"></i>
                     <span>Team Requests</span>
                 </a>
             @endif
             <button onclick="handleNewRequestClick(event)"
-                class="w-full sm:w-56 px-4 py-2.5 {{ $isHalloween ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold shadow-[0_0_25px_rgba(255,120,0,0.55)] border border-amber-300/40' : ($isChristmas ? 'bg-gradient-to-r from-emerald-600 via-emerald-500 to-red-600 hover:from-emerald-500 hover:to-red-500 text-white font-extrabold shadow-[0_0_25px_rgba(16,145,70,0.55)] border border-emerald-300/40' : 'bg-white text-brand-purple hover:bg-gray-50 shadow-lg') }} font-bold text-xs sm:text-sm rounded-xl transition-all transform hover:-translate-y-0.5 inline-flex items-center justify-center gap-2 whitespace-nowrap">
-                <i class="fas fa-wallet {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-brand-pink' }} text-base"></i>
+                class="w-full sm:w-56 px-4 py-2.5 {{ $isHalloween ? 'bg-white text-[#45124b] hover:bg-orange-50 shadow-lg' : ($isChristmas ? 'bg-white text-[#15502f] hover:bg-emerald-50 shadow-lg' : 'bg-white text-brand-purple hover:bg-gray-50 shadow-lg') }} font-bold text-xs sm:text-sm rounded-xl transition-all transform hover:-translate-y-0.5 inline-flex items-center justify-center gap-2 whitespace-nowrap">
+                <i class="fas fa-wallet {{ $isHalloween ? 'text-orange-600' : ($isChristmas ? 'text-red-600' : 'text-brand-pink') }} text-base"></i>
                 <span>Petty Cash Request</span>
             </button>
         </div>
@@ -123,35 +123,35 @@
     <!-- Staff Information Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
         <!-- Name Card -->
-        <div class="{{ $isHalloween ? 'bg-[#160829]/95 border-orange-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-orange-500/60 hover:shadow-[0_4px_30px_rgba(255,120,0,0.25)]' : ($isChristmas ? 'bg-[#0d2a1d]/95 border-emerald-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-emerald-500/60 hover:shadow-[0_4px_30px_rgba(16,145,70,0.25)]' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ $isHalloween ? 'bg-orange-500/20 text-orange-400 border border-orange-500/35' : ($isChristmas ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/35' : 'bg-pink-50 text-brand-pink') }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
+        <div class="{{ $isHalloween ? 'bg-white border-orange-200/80 shadow-md hover:shadow-lg' : ($isChristmas ? 'bg-white border-emerald-200/80 shadow-md hover:shadow-lg' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ $isHalloween ? 'bg-orange-50 text-orange-600' : ($isChristmas ? 'bg-emerald-50 text-emerald-700' : 'bg-pink-50 text-brand-pink') }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
                 <i class="fas fa-user"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-xs font-semibold {{ $isHalloween ? 'text-orange-300/80' : ($isChristmas ? 'text-emerald-300/80' : 'text-gray-500') }} uppercase tracking-wider">Staff Name</p>
-                <p class="text-base sm:text-lg font-extrabold {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-gray-900' }} break-words leading-snug mt-0.5 sm:mt-1">{{ $user->name }}</p>
+                <p class="text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Staff Name</p>
+                <p class="text-base sm:text-lg font-extrabold text-gray-900 break-words leading-snug mt-0.5 sm:mt-1">{{ $user->name }}</p>
             </div>
         </div>
 
         <!-- Department Card -->
-        <div class="{{ $isHalloween ? 'bg-[#160829]/95 border-orange-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-orange-500/60 hover:shadow-[0_4px_30px_rgba(255,120,0,0.25)]' : ($isChristmas ? 'bg-[#0d2a1d]/95 border-emerald-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-emerald-500/60 hover:shadow-[0_4px_30px_rgba(16,145,70,0.25)]' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ $isHalloween ? 'bg-purple-500/25 text-purple-300 border border-purple-500/35' : ($isChristmas ? 'bg-red-500/25 text-red-300 border border-red-500/35' : 'bg-purple-50 text-brand-purple') }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
+        <div class="{{ $isHalloween ? 'bg-white border-orange-200/80 shadow-md hover:shadow-lg' : ($isChristmas ? 'bg-white border-emerald-200/80 shadow-md hover:shadow-lg' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ $isHalloween ? 'bg-purple-50 text-purple-700' : ($isChristmas ? 'bg-red-50 text-red-700' : 'bg-purple-50 text-brand-purple') }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
                 <i class="fas fa-building"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-xs font-semibold {{ $isHalloween ? 'text-purple-300/80' : ($isChristmas ? 'text-red-300/80' : 'text-gray-500') }} uppercase tracking-wider">Department</p>
-                <p class="text-base sm:text-lg font-extrabold {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-gray-900' }} break-words leading-snug mt-0.5 sm:mt-1">{{ $user->department ?: 'Not Assigned' }}</p>
+                <p class="text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">Department</p>
+                <p class="text-base sm:text-lg font-extrabold text-gray-900 break-words leading-snug mt-0.5 sm:mt-1">{{ $user->department ?: 'Not Assigned' }}</p>
             </div>
         </div>
 
         <!-- HOD Name Card -->
-        <div class="{{ $isHalloween ? 'bg-[#160829]/95 border-orange-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-orange-500/60 hover:shadow-[0_4px_30px_rgba(255,120,0,0.25)]' : ($isChristmas ? 'bg-[#0d2a1d]/95 border-emerald-500/30 shadow-[0_4px_25px_rgba(0,0,0,0.5)] backdrop-blur-md hover:border-emerald-500/60 hover:shadow-[0_4px_30px_rgba(16,145,70,0.25)]' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all sm:col-span-2 md:col-span-1">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ $isHalloween ? 'bg-amber-500/20 text-amber-400 border border-amber-500/35' : ($isChristmas ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35' : 'bg-blue-50 text-brand-blue') }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
+        <div class="{{ $isHalloween ? 'bg-white border-orange-200/80 shadow-md hover:shadow-lg' : ($isChristmas ? 'bg-white border-emerald-200/80 shadow-md hover:shadow-lg' : 'bg-white border-gray-100 shadow-md hover:shadow-lg') }} rounded-xl p-4 sm:p-6 border flex items-center space-x-3.5 sm:space-x-4 transition-all sm:col-span-2 md:col-span-1">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl {{ ($isHalloween || $isChristmas) ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-brand-blue' }} flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
                 <i class="fas fa-user-shield"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-xs font-semibold {{ $isHalloween ? 'text-amber-300/80' : ($isChristmas ? 'text-amber-300/80' : 'text-gray-500') }} uppercase tracking-wider">HOD Name</p>
-                <p class="text-base sm:text-lg font-extrabold {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-gray-900' }} break-words leading-snug mt-0.5 sm:mt-1">{{ $hodName }}</p>
+                <p class="text-[10px] sm:text-xs font-semibold text-gray-500 uppercase tracking-wider">HOD Name</p>
+                <p class="text-base sm:text-lg font-extrabold text-gray-900 break-words leading-snug mt-0.5 sm:mt-1">{{ $hodName }}</p>
             </div>
         </div>
     </div>
@@ -217,21 +217,21 @@
     @endif
 
     <!-- Petty Cash Requests Table -->
-    <div class="{{ $isHalloween ? 'bg-[#150726]/95 border-orange-500/30 shadow-[0_10px_35px_rgba(0,0,0,0.6)] backdrop-blur-md' : ($isChristmas ? 'bg-[#0b2317]/95 border-emerald-500/30 shadow-[0_10px_35px_rgba(0,0,0,0.6)] backdrop-blur-md' : 'bg-white border-gray-100 shadow-md') }} rounded-2xl overflow-hidden border">
-        <div class="px-4 sm:px-6 py-4 border-b {{ $isHalloween ? 'border-orange-500/20 bg-[#1c0933]/90' : ($isChristmas ? 'border-emerald-500/20 bg-[#0d2a1d]/90' : 'border-gray-100 bg-gray-50/50') }} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="{{ $isHalloween ? 'bg-white border-orange-200/80 shadow-md' : ($isChristmas ? 'bg-white border-emerald-200/80 shadow-md' : 'bg-white border-gray-100 shadow-md') }} rounded-2xl overflow-hidden border">
+        <div class="px-4 sm:px-6 py-4 border-b {{ $isHalloween ? 'border-orange-100 bg-orange-50/40' : ($isChristmas ? 'border-emerald-100 bg-emerald-50/40' : 'border-gray-100 bg-gray-50/50') }} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <h2 class="text-base sm:text-lg font-bold {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-gray-800' }} flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-gray-800 flex items-center gap-2">
                     @if($isHalloween)
-                        <i class="fas fa-receipt text-orange-400"></i>
+                        <i class="fas fa-receipt text-orange-600"></i>
                     @elseif($isChristmas)
-                        <i class="fas fa-receipt text-emerald-400"></i>
+                        <i class="fas fa-receipt text-emerald-700"></i>
                     @endif
                     <span>My Petty Cash Requests</span>
                 </h2>
-                <p class="text-xs {{ $isHalloween ? 'text-orange-200/70' : ($isChristmas ? 'text-emerald-200/70' : 'text-gray-500') }}">Track and manage your submitted expenditure requests.</p>
+                <p class="text-xs text-gray-500">Track and manage your submitted expenditure requests.</p>
             </div>
             <button onclick="handleNewRequestClick(event)"
-                class="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 {{ $isHalloween ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold shadow-[0_0_15px_rgba(255,100,0,0.45)]' : ($isChristmas ? 'bg-gradient-to-r from-emerald-600 to-red-600 hover:from-emerald-500 hover:to-red-500 text-white font-bold shadow-[0_0_15px_rgba(16,145,70,0.45)]' : 'bg-brand-pink hover:bg-brand-purple text-white font-semibold shadow-sm') }} text-xs rounded-lg transition-all flex items-center">
+                class="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 {{ $isHalloween ? 'bg-orange-700 hover:bg-orange-800 text-white font-semibold shadow-sm' : ($isChristmas ? 'bg-emerald-700 hover:bg-emerald-800 text-white font-semibold shadow-sm' : 'bg-brand-pink hover:bg-brand-purple text-white font-semibold shadow-sm') }} text-xs rounded-lg transition-all flex items-center">
                 <i class="fas fa-plus mr-1.5"></i> New Request
             </button>
         </div>
@@ -239,7 +239,7 @@
         <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b {{ $isHalloween ? 'border-orange-500/20 bg-[#180829] text-orange-300 font-bold' : ($isChristmas ? 'border-emerald-500/20 bg-[#0d2a1d] text-emerald-300 font-bold' : 'border-gray-200 bg-gray-50 text-gray-500 font-semibold') }} text-xs uppercase tracking-wider whitespace-nowrap">
+                    <tr class="border-b {{ $isHalloween ? 'border-purple-200 bg-purple-50/70 text-[#7b2cbf] font-semibold' : ($isChristmas ? 'border-emerald-200 bg-emerald-50/70 text-[#15502f] font-semibold' : 'border-gray-200 bg-gray-50 text-gray-500 font-semibold') }} text-xs uppercase tracking-wider whitespace-nowrap">
                         <th class="py-3.5 px-6">Ref #</th>
                         <th class="py-3.5 px-6">HOD Name</th>
                         <th class="py-3.5 px-6">Job Number</th>
@@ -248,10 +248,10 @@
                         <th class="py-3.5 px-6 text-right">Action</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y {{ $isHalloween ? 'divide-orange-500/10' : ($isChristmas ? 'divide-emerald-500/10' : 'divide-gray-100') }} text-sm">
+                <tbody class="divide-y {{ $isHalloween ? 'divide-orange-100' : ($isChristmas ? 'divide-emerald-100' : 'divide-gray-100') }} text-sm">
                     @forelse($pettyCashes as $pc)
-                        <tr class="{{ $isHalloween ? 'hover:bg-orange-500/10 text-gray-200' : ($isChristmas ? 'hover:bg-emerald-500/10 text-gray-200' : 'hover:bg-gray-50/50 text-gray-800') }} transition-colors whitespace-nowrap">
-                            <td class="py-3.5 px-6 font-mono font-bold {{ $isHalloween ? 'text-orange-300' : ($isChristmas ? 'text-emerald-300' : 'text-gray-900') }}">
+                        <tr class="{{ $isHalloween ? 'hover:bg-orange-50/60 text-gray-800' : ($isChristmas ? 'hover:bg-emerald-50/60 text-gray-800' : 'hover:bg-gray-50/50 text-gray-800') }} transition-colors whitespace-nowrap">
+                            <td class="py-3.5 px-6 font-mono font-bold text-gray-900">
                                 @if($pc->reference_number)
                                     {{ $pc->reference_number }}
                                 @else
@@ -260,19 +260,19 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-6 font-medium {{ ($isHalloween || $isChristmas) ? 'text-gray-200' : 'text-gray-800' }}">{{ $pc->associated_hod->name ?? ($pc->hod->name ?? 'Not Assigned') }}</td>
+                            <td class="py-3.5 px-6 font-medium text-gray-800">{{ $pc->associated_hod->name ?? ($pc->hod->name ?? 'Not Assigned') }}</td>
                             <td class="py-3.5 px-6">
                                 @if(count($pc->job_numbers))
                                     <div class="flex flex-wrap gap-1 max-w-[200px]">
                                         @foreach($pc->job_numbers as $jn)
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-medium {{ $isHalloween ? 'bg-orange-500/15 text-orange-300 border-orange-500/30' : ($isChristmas ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-100 text-slate-700 border-slate-200') }} border">{{ $jn }}</span>
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-100 text-slate-700 border-slate-200 border">{{ $jn }}</span>
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="{{ $isHalloween ? 'text-orange-400/50' : ($isChristmas ? 'text-emerald-400/50' : 'text-gray-400') }} font-mono text-xs">-</span>
+                                    <span class="text-gray-400 font-mono text-xs">-</span>
                                 @endif
                             </td>
-                            <td class="py-3.5 px-6 font-bold {{ ($isHalloween || $isChristmas) ? 'text-white' : 'text-gray-900' }}">LKR {{ number_format($pc->total_amount, 2) }}</td>
+                            <td class="py-3.5 px-6 font-bold text-gray-900">LKR {{ number_format($pc->total_amount, 2) }}</td>
                             <td class="py-3.5 px-6 whitespace-nowrap">
                                 @if($pc->status === 'pending_hod')
                                     <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 inline-flex items-center whitespace-nowrap">
@@ -329,7 +329,7 @@
                             </td>
                             <td class="py-3.5 px-6 text-right whitespace-nowrap space-x-2">
                                 <button onclick="viewPettyCashDetails({{ $pc->id }})"
-                                    class="px-3 py-1.5 {{ $isHalloween ? 'bg-white/10 hover:bg-white/20 text-orange-200 border border-orange-500/30' : ($isChristmas ? 'bg-white/10 hover:bg-white/20 text-emerald-200 border border-emerald-500/30' : 'bg-gray-100 hover:bg-gray-200 text-gray-700') }} text-xs font-semibold rounded-lg transition-colors">
+                                    class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-lg transition-colors">
                                     Details
                                 </button>
                                 @if($pc->canBeEditedBy(auth()->user()))
@@ -340,13 +340,13 @@
                                 @endif
                                 @if($pc->status === 'iou_issued')
                                     <button onclick="openSettleIouModal({{ $pc->id }})"
-                                        class="px-3 py-1.5 {{ $isHalloween ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-md' : ($isChristmas ? 'bg-gradient-to-r from-emerald-600 to-red-600 hover:from-emerald-500 hover:to-red-500 text-white shadow-md' : 'bg-brand-purple hover:bg-brand-pink text-white') }} text-xs font-bold rounded-lg transition-colors inline-flex items-center shadow-sm">
+                                        class="px-3 py-1.5 {{ $isHalloween ? 'bg-purple-700 hover:bg-purple-800 text-white' : ($isChristmas ? 'bg-emerald-700 hover:bg-emerald-800 text-white' : 'bg-brand-purple hover:bg-brand-pink text-white') }} text-xs font-bold rounded-lg transition-colors inline-flex items-center shadow-sm">
                                         <i class="fas fa-file-signature mr-1"></i> Settle IOU
                                     </button>
                                 @endif
                                 @if(in_array($pc->status, ['rejected_by_hod', 'rejected_by_super_admin', 'rejected_by_management']))
                                     <button onclick="openReappealModal({{ $pc->id }})"
-                                        class="px-3 py-1.5 {{ $isHalloween ? 'bg-orange-600/80 hover:bg-orange-600 text-white' : ($isChristmas ? 'bg-emerald-600/80 hover:bg-emerald-600 text-white' : 'bg-brand-blue hover:bg-brand-purple text-white') }} text-xs font-semibold rounded-lg transition-colors">
+                                        class="px-3 py-1.5 {{ $isHalloween ? 'bg-orange-700 hover:bg-orange-800 text-white' : ($isChristmas ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-brand-blue hover:bg-brand-purple text-white') }} text-xs font-semibold rounded-lg transition-colors">
                                         Re-appeal
                                     </button>
                                 @endif
@@ -354,7 +354,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-12 text-center {{ $isHalloween ? 'text-orange-200/70' : ($isChristmas ? 'text-emerald-200/70' : 'text-gray-400') }}">
+                            <td colspan="6" class="py-12 text-center text-gray-500">
                                 @if($isHalloween)
                                     <div class="flex flex-col items-center justify-center gap-2">
                                         <span class="text-3xl opacity-80">👻</span>
@@ -376,12 +376,12 @@
         </div>
 
         <!-- Mobile Cards View -->
-        <div class="block md:hidden space-y-3 p-4 {{ $isHalloween ? 'bg-[#180829]/95' : ($isChristmas ? 'bg-[#0d2a1d]/95' : 'bg-gray-50/50') }}">
+        <div class="block md:hidden space-y-3 p-4 {{ $isHalloween ? 'bg-orange-50/40' : ($isChristmas ? 'bg-emerald-50/40' : 'bg-gray-50/50') }}">
             @forelse($pettyCashes as $pc)
-                <div class="{{ $isHalloween ? 'bg-[#1e0a33] border-orange-500/30 text-white' : ($isChristmas ? 'bg-[#123524] border-emerald-500/30 text-white' : 'bg-white border-gray-100') }} rounded-2xl border shadow-sm p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2 pb-2.5 border-b {{ $isHalloween ? 'border-orange-500/20' : ($isChristmas ? 'border-emerald-500/20' : 'border-gray-100') }}">
+                <div class="{{ $isHalloween ? 'bg-white border-orange-200/80' : ($isChristmas ? 'bg-white border-emerald-200/80' : 'bg-white border-gray-100') }} rounded-2xl border shadow-sm p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider {{ ($isHalloween || $isChristmas) ? 'text-gray-300' : 'text-gray-400' }} block mb-0.5">Ref Number</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500 block mb-0.5">Ref Number</span>
                             @if($pc->reference_number)
                                 <span class="font-mono text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded-md border border-gray-200/60 inline-block">
                                     {{ $pc->reference_number }}
@@ -450,8 +450,8 @@
 
                     <div class="space-y-2">
                         <div class="flex items-baseline justify-between">
-                            <span class="text-xs {{ ($isHalloween || $isChristmas) ? 'text-gray-300' : 'text-gray-500' }} font-medium">Total Amount</span>
-                            <span class="text-base font-black {{ $isHalloween ? 'text-orange-300' : ($isChristmas ? 'text-emerald-300' : 'text-brand-purple') }}">
+                            <span class="text-xs text-gray-500 font-medium">Total Amount</span>
+                            <span class="text-base font-black {{ $isHalloween ? 'text-[#7b2cbf]' : ($isChristmas ? 'text-[#15502f]' : 'text-brand-purple') }}">
                                 LKR {{ number_format($pc->total_amount, 2) }}
                             </span>
                         </div>
@@ -504,7 +504,7 @@
                     </div>
                 </div>
             @empty
-                <div class="py-8 text-center {{ $isHalloween ? 'text-orange-200/70 bg-[#1d0a32] border-orange-500/30' : ($isChristmas ? 'text-emerald-200/70 bg-[#123524] border-emerald-500/30' : 'text-gray-400 bg-white border-gray-100') }} rounded-2xl border">
+                <div class="py-8 text-center {{ $isHalloween ? 'text-gray-500 bg-white border-orange-200/80' : ($isChristmas ? 'text-gray-500 bg-white border-emerald-200/80' : 'text-gray-400 bg-white border-gray-100') }} rounded-2xl border">
                     <span class="text-3xl block mb-2">{{ $isHalloween ? '👻' : ($isChristmas ? '🎁' : '🧾') }}</span>
                     No Petty Cash requests submitted yet.
                 </div>

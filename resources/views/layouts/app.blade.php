@@ -195,8 +195,8 @@
 
         @keyframes christmasSnowFall {
             0% { transform: translateY(-10px) translateX(0); opacity: 0; }
-            10% { opacity: 0.9; }
-            90% { opacity: 0.9; }
+            10% { opacity: var(--snow-opacity, 0.9); }
+            90% { opacity: var(--snow-opacity, 0.9); }
             100% { transform: translateY(100vh) translateX(20px); opacity: 0; }
         }
         .animate-snow-fall {
@@ -762,7 +762,7 @@
             </header>
 
             <!-- Page Content -->
-            <main class="app-main flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#0c0316] text-gray-100' : (($isChristmas && $isStaffUser) ? 'bg-[#0a1f14] text-gray-100' : 'bg-gray-100 text-gray-800') }} p-4 sm:p-6">
+            <main class="app-main flex-1 overflow-x-hidden overflow-y-auto {{ ($isHalloween && $isStaffUser) ? 'bg-[#f4effa] text-gray-800' : (($isChristmas && $isStaffUser) ? 'bg-[#f0f9f4] text-gray-800' : 'bg-gray-100 text-gray-800') }} p-4 sm:p-6">
                 @if(session('success'))
                     <div class="mb-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-r-xl shadow-xs flex items-center justify-between" role="alert">
                         <div class="flex items-center space-x-3">
